@@ -52,6 +52,7 @@ main{padding:16px 0 60px}
 .card h3{font-size:19px;margin:4px 0 6px}
 .card p{margin:0 0 6px;white-space:pre-wrap}
 .why{font-size:14px;color:var(--mute)}
+.ask{font-weight:700;margin:2px 0 4px;color:var(--ink)}
 details{margin:6px 0;border-left:3px solid var(--lime);padding-left:10px}
 summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .draft{white-space:pre-wrap;font-size:15px}
@@ -294,16 +295,20 @@ function needs(){
   if(!list.length)return chips+`<p class="empty">Nothing needs you. Atlas checks in through the day.</p>`;
   return chips+list.map(card).join("");
 }
+const ASK={draft:"OK to send?",decide:"Yes or no?",fyi:"Just so you know. Approve to clear.",idea:"Worth doing?"};
 function card(c){
   const d=c.draft;const tapped=c.status!=="open";
   const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",note:"Note sent. Atlas will redo it."}[c.status]||"";
   return `<article class="card">
   <div class="area">${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
   <h3>${esc(c.title)}</h3>
-  ${c.body?`<p>${esc(c.body)}</p>`:""}
+  <p class="ask">${esc(c.ask||ASK[c.kind]||"Your call?")}</p>
   ${c.why?`<p class="why">${esc(c.why)}</p>`:""}
-  ${d&&d.text?`<details><summary>Draft${d.to?" to "+esc(d.to):""}${d.where?" · in "+esc(d.where==="outlook"?"Outlook":"Gmail"):""}</summary>${d.subject?`<p><b>${esc(d.subject)}</b></p>`:""}<div class="draft">${esc(d.text)}</div></details>`:""}
+  ${c.body||(d&&d.text)||c.link?`<details class="more"><summary>${d&&d.text?"See the draft":"Details"}</summary>
+  ${c.body?`<p>${esc(c.body)}</p>`:""}
+  ${d&&d.text?`<p class="why">${d.to?"To "+esc(d.to):""}${d.where?" · saved in "+esc(d.where==="outlook"?"Outlook":"Gmail"):""}</p>${d.subject?`<p><b>${esc(d.subject)}</b></p>`:""}<div class="draft">${esc(d.text)}</div>`:""}
   ${c.link&&/^https:\/\//.test(c.link)?`<p><a href="${esc(c.link)}" target="_blank" rel="noopener">Open</a></p>`:""}
+  </details>`:""}
   ${tapped?`<p class="state">${state}</p><div class="acts"><button class="skip" data-a="undo" data-id="${esc(c.id)}">Undo</button></div>`:
   `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Change it</button></div>
   <form class="noteform" data-nf="${esc(c.id)}"><input aria-label="What to change" placeholder="e.g. make it shorter, say Tuesday"><button class="ok" type="submit">Send</button></form>`}

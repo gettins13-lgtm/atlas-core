@@ -12,7 +12,7 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
 2b. **Other scheduled tasks**: run the `task-log` skill (one Slack read, files each task's result into its area).
 3. **Sorting**: if any `dumps` have status "new", run the `sort` skill.
 4. **Mail since the last sweep** (time from `runs/log`, fallback 12 h). Use the `reader` subagent to list threads in Gmail and Outlook that need Jacob: a real person asking for something, a deadline, a bill, a delivery problem. Skip newsletters, receipts, notifications, marketing.
-   For each (max 8): pick the area, draft a reply in Jacob's voice (short, direct, friendly, no filler, signs off "Jacob"), save it as a draft in the same mailbox, and write a `draft` card: title "Reply to <name> about <topic>, drafted", body = what they want in one line, `draft.where` = gmail|outlook, `link` if the connector gives one.
+   For each (max 8): pick the area, draft a reply in Jacob's voice (short, direct, friendly, no filler, signs off "Jacob"), save it as a draft in the same mailbox, and write a `draft` card (simple-card rule in CLAUDE.md): title "Reply to <first name>, drafted", ask "Send this reply?", why = what they want in a few words, body = any detail, `draft.where` = gmail|outlook, `link` if the connector gives one.
    Thanks/OK-only mail: no card. Something Jacob must do but not reply to: create a task instead of a card.
 5. **Calendar next 36 h** (Outlook + Google 16): a meeting with no prep and an attachment/agenda → `fyi` card with the 3-line prep. Conflicts or a task inside an away window → `decide` card.
 6. Open cards older than 3 days with no tap: drop FYIs, keep the rest. Cap ~12 open.

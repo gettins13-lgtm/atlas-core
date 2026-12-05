@@ -15,7 +15,7 @@ Scheduled runs do the work in the background; Jacob sees it on one phone page (t
 ## Where things live
 - **Portal** = claude.ai artifact, slug in `runs/config.md`. Its database (tools `db_query`, `db_list`, `db_get`, `db_write` with that slug) holds all live Core state:
   - `dumps/{id}` `{text, photos?:[assetId], at, status: new|sorted|error, area?, result?}` written by the portal's dump box. Read a photo with `read_asset` (same slug, id from `photos`).
-  - `cards/{id}` `{area, kind: draft|decide|fyi|idea, title, body, why?, link?, draft?{to,subject,text,where}, apply?{...}, status: open|approved|skipped|note|done, note?, tapped?, at, by}`.
+  - `cards/{id}` `{area, kind: draft|decide|fyi|idea, title, ask, why, body?, link?, draft?{to,subject,text,where}, apply?{...}, status: open|approved|skipped|note|done, note?, tapped?, at, by}`.
     Jacob taps approved / skipped / note ("Change it" + his words in `note`). Runs act on those, then set `done` (or back to `open` after redoing a noted card, with `note` cleared).
   - `today/brief` `{date, headline, top:[...], areas:{slug:text}, at}`.
   - `areas/{slug}` `{name, knowledge, log, autonomy, open, late, updated}`. `knowledge` = the area's INDEX: short dated one-liners, max ~2500 chars, read it first. `log` = append-only list of `{at, by, what}` (newest last, keep 60): every act, sort result and lesson goes here; facts graduate from log into knowledge in the nightly review.
@@ -43,8 +43,13 @@ Not sure? Pick the closest, say why in the card. Ideas go to the area with `kind
 - `rules/scope.md`: area agents only get their own area's data; client data never crosses into personal/brand and back.
 - Other scheduled tasks: Core reads their results from Slack #claude-task-log (skill `task-log`) instead of re-running them. Store numbers come from skill `store-pulse` (read-only). See `runs/config.md`.
 
-## Cards
-One card = one thing that needs Jacob, with the work already done. Title says the action ("Reply to Walker Hale, drafted"). Body: 1-3 short lines. Never more than ~12 open cards: merge or drop the weakest. FYI only if it changes what he does today.
+## Cards (Jacob's rule, 2026-12-05: "really simplified for me to quickly make a call")
+One card = one thing that needs Jacob, with the work already done. He must get it in 3 seconds:
+- `title`: what it is, plain words, max ~6 words, no jargon or ids. "Reply to Walker, drafted", "Cruise $1,790, Dec 10", "Switch off old app copies".
+- `ask`: the decision, max ~8 words, a question he can answer with the buttons. "Send this reply?", "Book a look this week?", "OK to switch them off?". For fyi: "Just so you know."
+- `why`: ONE short line, the reason or the stake. "He's waited 5 days." No second sentence.
+- `body`, `draft`, `link`: everything else (full draft, pros and cons, numbers, sources) goes here. The portal hides it behind a tap. Public-facing cards still put the FULL content here before he approves.
+Never more than ~12 open cards: merge or drop the weakest. FYI only if it changes what he does today.
 
 ## Models
 Scheduled sessions run on Sonnet (`.claude/settings.json`). Subagents: `reader` (Haiku) for bulk reading/triage; area agents (Sonnet) only in the nightly review. Never Opus or Fable for scheduled work.
