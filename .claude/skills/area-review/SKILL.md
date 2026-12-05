@@ -8,4 +8,5 @@ description: Nightly review where each area agent updates its own knowledge and 
    Give each agent ONLY its area's bundle (`rules/scope.md`): its tasks, its mail list, its `knowledge`, `log` and `autonomy`.
 3. Each agent also does hygiene on its own memory: fold new `log` facts into `knowledge`, drop lines older than 60 days that no longer matter, flag contradictions (two lines that disagree: keep the newer, note it in `log`), and flag orphans (people or threads in knowledge with no task, mail or mention in 30 days: remove). It may propose an autonomy promotion per `rules/autonomy.md`.
 4. For each answer: write `areas/{slug}` (`knowledge`, `open`, `late`, `updated`) and write its proposed cards (skip any that duplicate an open card).
+4b. On Sundays (New York), after the areas are written, run the `weekly-review` skill.
 5. Prepend `runs/log` item `{at, job:"review", note:"5 areas, 7 cards", ok:true}`. Trim each area `log` to the last 60 entries.

@@ -345,6 +345,7 @@ function today(){
   ${S.tts?`<p><button class="say" id="say">Read it to me</button></p>`:""}
   <ol class="top3">${(b.top||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
   <div class="alist">${Object.entries(b.areas||{}).map(([k,t])=>`<div class="aline"><b>${esc(AN[k]||k)}</b>${esc(t)}</div>`).join("")}</div>
+  ${b.wrap&&b.wrap.at&&b.wrap.at>(b.at||"")?`<h3 style="margin-top:18px">Tonight's wrap</h3><div class="alist"><div class="aline"><b>Done</b>${esc(String(b.wrap.done??0))} done, ${esc(String(b.wrap.slipped??0))} slipped</div>${b.wrap.food?`<div class="aline"><b>Food</b>${esc(b.wrap.food)}</div>`:""}${(b.wrap.tomorrow||[]).length?`<div class="aline"><b>Tomorrow</b>${b.wrap.tomorrow.map(esc).join("<br>")}</div>`:""}</div>`:""}
   <p class="notice" style="margin-top:16px">Written ${esc(ago(b.at))}</p>`;
 }
 function areas(){

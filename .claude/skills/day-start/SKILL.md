@@ -9,4 +9,5 @@ Cheap, idempotent, safe to run while the old app still runs its own maintenance.
 4. **Meetings today** (Outlook + Google 16): for each real meeting with other people, a 3-line prep (who, last thread with them, open tasks for that client) into the brief's `areas` line for that area. No pushes, no calendar writes.
 5. **Packages:** Gmail/Outlook search `newer_than:3d (out for delivery OR arriving today OR delivered OR "has shipped")`, limit 10, skip his own store's order mail. Arriving today → one brief line. Needs a signature → a task for today.
 6. **Plan the day** (place tasks into time slots) ONLY when `runs/config.md` says the old app's auto-plan is off. Until then the old app plans.
+7. **Fuel line:** run the `fuel` skill (daily line) and put its line in the brief's `areas.personal`.
 Return a few lines for the brief: rolled N, needs-decision list, meetings prep, packages.

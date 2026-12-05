@@ -18,5 +18,5 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
 6. Open cards older than 3 days with no tap: drop FYIs, keep the rest. Cap ~12 open.
 7. Prepend `runs/log` item: `{at, job:"sweep", note:"2 applied, 3 drafts, 1 fyi", ok:true}`.
 8. Final reply per `rules/notify.md` (usually `Nothing new.`).
-Morning run only (first run of the day, before 10:00 New York): run `day-start` and `chasers` first, then finish with the `brief` skill (feed it their lines).
-Evening run (17:40): also run `meetings`.
+Morning run only (first run of the day, before 10:00 New York): run `day-start` and `chasers` first (and `money` on Mondays and Thursdays), then finish with the `brief` skill (feed it their lines).
+Evening run (17:40): also run `meetings` and `repurpose`.
