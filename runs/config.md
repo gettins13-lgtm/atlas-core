@@ -3,7 +3,7 @@
 - Time zone: America/New_York
 - Supabase project: `vryynkddxypfsxythtfi`
 
-# Scheduled runs (ids: sweep trig_013ubGLS27CqyWuTeg16B7gu, sort trig_0186FnQ3crEQ5xFbKJ7YsW6h, review trig_01APzayy9MmBq6hHbecZAXum) (Claude scheduled tasks, fresh session each time, on Jacob's plan)
+# Scheduled runs (ids: sweep trig_01Q8kHdh224Sve6AJMj8ssNq, sort trig_01Fg1XnLtUmYGCpGhedohNWe, review trig_019znjH4iotKJy4L4oyCMFUM) (Claude scheduled tasks, fresh session each time, on Jacob's plan)
 | name | when (New York) | prompt |
 |---|---|---|
 | Core: sort dumps | 9:10, 13:10, 15:10, 19:10 | "Run the sort skill." |
