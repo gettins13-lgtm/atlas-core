@@ -1,0 +1,21 @@
+---
+name: sweep
+description: Background check-in. Act on approved cards, read new mail and the calendar, and leave drafted cards for Jacob. Run by the "Core: sweep" schedules or when Jacob says "sweep".
+---
+Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area's `autonomy` before acting: at `act` do it and append to the area `log` with no card; at `draft` make a card; at `tell` an FYI card. Order:
+1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note"] (limit 50).
+   - approved + `apply` → do it (Supabase task insert/update, reschedule, complete; save a mail draft if it is not saved yet). Then status "done".
+   - approved draft cards: the draft is already in his mailbox; mark "done" (he sends it himself).
+   - status "note": he wrote ("make it shorter", "say Tuesday"), redo the work (update the saved draft too), set status "open", clear the note.
+   - skipped → status "done" and add one line to that area's knowledge if it teaches a preference ("skips FYI cards about X").
+2. **Project notes**: `select * from core_handoff where direction='to_atlas' and status='new' order by at limit 30`. For each: `need` → a card in its area (kind `decide`, or `draft` if `public`; public cards show the FULL body exactly as it would go out); `deliverable` → append to the area `log` and, if it needs a home, file a task; `status` → append to the area `log` only. Then set status 'seen'. When an approved card or a sorted dump produces something a project should pick up (an approved video idea, a brief, an answer), insert a `to_project` row for that project (match by area; ask in a `decide` card if unsure which project).
+2b. **Other scheduled tasks**: run the `task-log` skill (one Slack read, files each task's result into its area).
+3. **Sorting**: if any `dumps` have status "new", run the `sort` skill.
+4. **Mail since the last sweep** (time from `runs/log`, fallback 12 h). Use the `reader` subagent to list threads in Gmail and Outlook that need Jacob: a real person asking for something, a deadline, a bill, a delivery problem. Skip newsletters, receipts, notifications, marketing.
+   For each (max 8): pick the area, draft a reply in Jacob's voice (short, direct, friendly, no filler, signs off "Jacob"), save it as a draft in the same mailbox, and write a `draft` card: title "Reply to <name> about <topic>, drafted", body = what they want in one line, `draft.where` = gmail|outlook, `link` if the connector gives one.
+   Thanks/OK-only mail: no card. Something Jacob must do but not reply to: create a task instead of a card.
+5. **Calendar next 36 h** (Outlook + Google 16): a meeting with no prep and an attachment/agenda → `fyi` card with the 3-line prep. Conflicts or a task inside an away window → `decide` card.
+6. Open cards older than 3 days with no tap: drop FYIs, keep the rest. Cap ~12 open.
+7. Prepend `runs/log` item: `{at, job:"sweep", note:"2 applied, 3 drafts, 1 fyi", ok:true}`.
+8. Final reply per `rules/notify.md` (usually `Nothing new.`).
+Morning run only (first run of the day, before 10:00 New York): finish with the `brief` skill.

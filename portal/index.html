@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm dispatcher, short and certain.
+   IDEA: a transit control board: one intake slot up top, then the cards that need a hand on the lever.
+   PICTURE: the green intake band with the dump box, and the live card stack under it.
+   COLOUR and TYPE: deep green #00463c band, white ground, lime-white #e6f5c8, coral #ff6f59 for trouble; Inter Tight + Inter.
+   LAYOUT: one column up to 720px; band, tabs, list. Big tap targets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1f1b);--ink:light-dark(#10201c,#e8f1ee);--mute:light-dark(#5b6b66,#9fb3ac);--line:light-dark(#e2e8e5,#20372f);--card:light-dark(#ffffff,#10291f);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--chip:light-dark(#eef4f1,#163a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.band{background:var(--green);color:#fff;padding:20px 0 22px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top h1{font-size:32px}
+.meter{font-size:13px;color:var(--lime);text-align:right}
+.dump{margin-top:16px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px}
+textarea{width:100%;min-height:84px;resize:vertical;border:0;border-radius:10px;padding:12px;font:16px/1.45 Inter,sans-serif;background:#fff;color:#10201c}
+textarea:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}
+.go{background:var(--lime);color:var(--green);flex:1}
+.mic{background:rgba(255,255,255,.14);color:#fff;width:52px;padding:0}
+.mic[data-on="1"]{background:var(--coral)}
+.mic svg{width:22px;height:22px;vertical-align:middle}
+.mic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;cursor:pointer}
+.mic[hidden]{display:none!important}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs:empty{display:none}
+.thumbs div{position:relative}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;display:block}
+.thumbs button{position:absolute;top:-6px;right:-6px;min-height:24px;width:24px;padding:0;border-radius:50%;background:var(--coral);color:#fff;font-size:14px;line-height:1}
+.recent{margin-top:10px;font-size:13px;color:var(--lime);display:grid;gap:3px}
+.recent span{opacity:.75}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:14px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-color:var(--green)}
+nav b{background:var(--coral);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:4px}
+main{padding:16px 0 60px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:var(--chip);color:var(--ink);min-height:36px;padding:0 12px;font-size:14px;border-radius:99px}
+.chip[aria-pressed="true"]{background:var(--green);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card .area{font-size:13px;color:var(--mute);font-weight:600}
+.card h3{font-size:19px;margin:4px 0 6px}
+.card p{margin:0 0 6px;white-space:pre-wrap}
+.why{font-size:14px;color:var(--mute)}
+details{margin:6px 0;border-left:3px solid var(--lime);padding-left:10px}
+summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+.draft{white-space:pre-wrap;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ok{background:var(--green);color:#fff}
+.skip{background:var(--chip);color:var(--ink)}
+.note{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.noteform{display:none;gap:8px;margin-top:8px}.noteform.on{display:flex}
+.noteform input{flex:1;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.state{font-size:14px;font-weight:600;color:var(--green)}
+.trouble{color:var(--coral)}
+.empty{color:var(--mute);padding:28px 0;text-align:center}
+.head{font-size:28px;margin:4px 0 14px}
+ol.top3{padding-left:22px;margin:0 0 18px}ol.top3 li{margin-bottom:8px;font-size:17px}
+.alist{display:grid;gap:10px}
+.aline{border-top:1px solid var(--line);padding-top:10px}
+.aline b{display:block;font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.log{list-style:none;padding:0;margin:0}.log li{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
+.log time{color:var(--mute);font-size:13px;display:block}
+.tl{list-style:none;padding:0;margin:0 0 18px}.task{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.tick{flex:none;width:28px;height:28px;min-height:28px;padding:0;margin-top:2px;border-radius:50%;border:2px solid var(--green);background:transparent}
+.tick:hover:not(:disabled){background:var(--lime)}.tick:disabled{border-style:dashed;opacity:.5;cursor:default}
+.gh{font-size:18px;margin:6px 0 4px}
+.trackwrap{margin:-4px -8px 0}.track{width:100%;height:auto;display:block}
+.tarmac{fill:none;stroke:light-dark(#2b3a36,#1d2c28);stroke-width:46;stroke-linejoin:round}
+.tarmac{stroke-width:52}.edge{fill:none;stroke:light-dark(#ffffff,#3b5a50);stroke-width:2;stroke-dasharray:22 12;opacity:.7}
+.line{fill:none;stroke:var(--lime);stroke-width:2;stroke-dasharray:6 10;opacity:.8}
+.pitlane{fill:none;stroke:light-dark(#9fb3ac,#3b5a50);stroke-width:10;stroke-linecap:round}
+.stage rect{fill:var(--green)}.stage text{fill:var(--lime);font:600 20px Inter,sans-serif}
+.tower rect{fill:var(--green);filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.tower text{fill:#fff;text-anchor:middle;font:700 32px "Inter Tight",sans-serif}.tower .tsub{font:600 21px Inter,sans-serif;fill:var(--lime)}.tower .tsub2{font:500 17px Inter,sans-serif;fill:#cfe5dc}
+.car{fill:var(--coral);stroke:#fff;stroke-width:2}
+.zone{cursor:pointer}.zone:focus-visible{outline:none}.zone:focus-visible .zr{stroke:var(--coral);stroke-width:4}
+.zr{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.z-green .zc{fill:#3fa66b}.z-yellow .zc{fill:#f2c14e}.z-red .zc{fill:var(--coral)}
+.zn{fill:#10201c;text-anchor:middle;font:700 24px "Inter Tight",sans-serif}
+.zl{fill:var(--ink);text-anchor:middle;font:700 24px Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:7px}
+.zlate{fill:var(--coral);text-anchor:middle;font:700 20px Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:6px}
+.dash{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+.tach{display:flex;gap:12px;align-items:center}.tach svg{width:96px;height:64px}
+.tbg{fill:none;stroke:var(--chip);stroke-width:10;stroke-linecap:round}.tfill{fill:none;stroke:var(--green);stroke-width:10;stroke-linecap:round}
+.needle{stroke:var(--coral);stroke-width:3;stroke-linecap:round}
+.legend{font-size:13px;color:var(--mute);margin:0}.lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px}.lg.g{background:#3fa66b}.lg.y{background:#f2c14e}.lg.r{background:var(--coral)}
+@media (prefers-reduced-motion:reduce){.car{display:none}}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.badge{font-size:13px;border-radius:99px;padding:2px 10px;background:var(--chip)}.b-act{background:var(--green);color:#fff}.b-tell{background:transparent;border:1px solid var(--line)}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.col{background:var(--chip);border-radius:12px;padding:12px}
+.col h3{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between}
+.brow{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;font:400 14px/1.4 Inter,sans-serif;color:var(--ink);min-height:0}
+.brow b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.brow.p{border-left:4px solid #6b7cff}.brow.y{border-left:4px solid #d9a21b;cursor:pointer}.brow.r{border-left:4px solid var(--coral)}.brow.g{border-left:4px solid var(--green)}
+.treeroot{width:max-content;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 22px;font-weight:700}
+.stem{width:2px;height:14px;background:var(--line);margin:0 auto 6px}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.br{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.br h3{font-size:17px;margin:0 0 2px}
+.tiers{list-style:none;margin:10px 0;padding:0}
+.tiers li{display:flex;gap:10px;align-items:center;position:relative;padding:5px 0;font-size:14px}
+.tiers li:not(:last-child)::after{content:"";position:absolute;left:8px;top:24px;height:calc(100% - 12px);border-left:2px solid var(--line)}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--card);z-index:1}
+.tiers .on .dot{background:var(--green);border-color:var(--green)}.tiers .half .dot{background:linear-gradient(90deg,var(--green) 50%,var(--card) 50%);border-color:var(--green)}
+.tiers small{color:var(--mute);display:block;font-size:12px}
+.say{background:var(--chip);color:var(--ink)}
+.notice{font-size:14px;color:var(--mute);margin:0 0 12px}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><h1>Atlas</h1><div class="meter" id="meter">Connecting…</div></div>
+  <form class="dump" id="dumpForm">
+    <label for="dumpText" style="position:absolute;left:-9999px">Brain dump</label>
+    <textarea id="dumpText" placeholder="Dump anything: a task, an idea, groceries, a reply to chase…"></textarea>
+    <div class="row">
+      <button type="button" class="mic" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <label class="mic" id="camL" hidden aria-label="Add photos" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="cam" accept="image/*" multiple hidden></label>
+      <button type="submit" class="go" id="go">Drop it in</button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="recent" id="recent"></div>
+  </form>
+</div></header>
+<nav><div class="wrap" id="tabs">
+  <a href="#home" data-v="home">Board</a>
+  <a href="#needs" data-v="needs">Needs you<b id="badge" hidden></b></a>
+  <a href="#tasks" data-v="tasks">Tasks</a>
+  <a href="#today" data-v="today">Today</a>
+  <a href="#areas" data-v="areas">Areas</a>
+  <a href="#log" data-v="log">Log</a>
+</div></nav>
+<main class="wrap" id="view"><p class="empty">Loading…</p></main>
+<script>
+{
+const AREAS=[["stores","Stores"],["brand","Socials & brand"],["zzx","ZZX business"],["clients","Client companies"],["drift","Drift announcing"],["personal","Personal & home"]];
+const AN=Object.fromEntries(AREAS);
+const S={assets:null,pics:[],sb:null,cards:[],dumps:[],brief:null,areas:{},log:[],filter:"all",db:null,tts:null,ready:false,stale:false,openNote:null};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
+const view=()=>{const h=location.hash.slice(1);return["home","needs","tasks","today","areas","log"].includes(h)?h:"home"};
+const OPEN=["open","note","approved","skipped"];
+const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
+const areaOf=p=>PROJ[p]||(p?"clients":"personal");
+const T={rows:null,err:"",busy:false,filter:"all",at:0,done:new Set()};
+const ymd=d=>d.toLocaleDateString("en-CA");
+const TODAY=()=>ymd(new Date());
+function sqlRows(res){const p=res&&res.payload!==undefined?res.payload:res;let s=typeof p==="string"?p:(p&&(p.result||p.text))||JSON.stringify(p||"");if(typeof s!=="string")s=JSON.stringify(s);const a=s.indexOf("["),b=s.lastIndexOf("]");if(a<0||b<a)return[];try{return JSON.parse(s.slice(a,b+1))}catch(_){return[]}}
+async function loadTasks(){
+  if(!S.sb){T.err="Tasks need the Supabase connector allowed on this page.";render();return}
+  T.busy=true;render();
+  const end=ymd(new Date(Date.now()+7*864e5));
+  const q=`select id,content,project,priority,due_date,to_char(due_datetime at time zone 'America/New_York','HH24:MI') as at_time,recur from tasks where completed_at is null and parent_id is null and ((due_date is not null and due_date<='${end}') or (due_date is null and priority=4)) order by due_date nulls last, due_datetime nulls last, priority desc limit 200`;
+  try{T.rows=sqlRows(await S.sb.callTool("Supabase","execute_sql",{project_id:"vryynkddxypfsxythtfi",query:q}));T.err="";T.at=Date.now()}
+  catch(e){T.err=e&&e.code==="tool_error"?"Supabase refused the read. Try again.":"Couldn't reach your tasks right now."}
+  T.busy=false;render();
+}
+async function completeTask(id){
+  if(!/^[0-9a-f-]{36}$/i.test(id)||!S.sb)return;
+  T.done.add(id);render();
+  try{await S.sb.callTool("Supabase","execute_sql",{project_id:"vryynkddxypfsxythtfi",query:`update tasks set completed_at=now() where id='${id}' and completed_at is null and recur is null`})}
+  catch(e){T.done.delete(id);T.err="Couldn't tick that one. Try again.";render()}
+}
+function tasksv(){
+  if(T.rows===null&&!T.busy&&!T.err){loadTasks();return`<p class="empty">Loading your tasks…</p>`}
+  if(T.err&&!T.rows)return`<p class="empty">${esc(T.err)}</p><p style="text-align:center"><button class="skip" data-t="reload">Try again</button></p>`;
+  if(!T.rows)return`<p class="empty">Loading your tasks…</p>`;
+  const td=TODAY();const rows=T.rows.filter(r=>!T.done.has(r.id)&&(T.filter==="all"||areaOf(r.project)===T.filter));
+  const counts={};for(const r of T.rows)if(!T.done.has(r.id)){const a=areaOf(r.project);counts[a]=(counts[a]||0)+1}
+  const groups=[["Late",r=>r.due_date&&r.due_date<td],["Today",r=>r.due_date===td],["Next 7 days",r=>r.due_date&&r.due_date>td],["P1, no date",r=>!r.due_date]];
+  const chips=`<div class="chips"><button class="chip" data-tf="all" aria-pressed="${T.filter==="all"}">All</button>${AREAS.filter(([s])=>counts[s]).map(([s,n])=>`<button class="chip" data-tf="${s}" aria-pressed="${T.filter===s}">${esc(n)} <span class="num">${counts[s]}</span></button>`).join("")}</div>`;
+  const li=r=>{const day=r.due_date&&r.due_date>td?new Date(r.due_date+"T12:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"}):"";
+    return `<li class="task"><button class="tick" ${r.recur?'disabled title="Repeats: tick it in the Atlas app"':""} data-done="${esc(r.id)}" aria-label="Done: ${esc(r.content)}"></button><div><div>${r.priority===4?'<span class="trouble">P1 </span>':""}${esc(r.content)}</div><div class="why">${esc(r.project||"")}${day?" · "+esc(day):""}${r.at_time&&r.at_time!=="00:00"?" · "+esc(r.at_time):""}${r.recur?" · repeats":""}</div></div></li>`};
+  const body=groups.map(([n,f])=>{const g=rows.filter(f);return g.length?`<h3 class="gh">${n} <span class="num why">${g.length}</span></h3><ul class="tl">${g.map(li).join("")}</ul>`:""}).join("");
+  return chips+(T.err?`<p class="notice trouble">${esc(T.err)}</p>`:"")+(body||`<p class="empty">Nothing due. Nice.</p>`)+`<p class="notice">Same list as the Atlas app. Updated ${esc(ago(new Date(T.at).toISOString()))} · <button class="skip" data-t="reload" style="min-height:36px">Refresh</button></p>`;
+}
+
+function render(){
+  const v=view();
+  for(const a of document.querySelectorAll("#tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
+  const open=S.cards.filter(c=>c.status==="open");
+  $("badge").hidden=!open.length;$("badge").textContent=open.length;
+  const last=S.log[0];
+  $("meter").textContent=!S.db?"Offline":last?`${last.job} ${ago(last.at)}`:"No runs yet";
+  $("recent").innerHTML=S.dumps.slice(0,4).map(d=>`<div>${d.photos&&d.photos.length?"[photo] ":""}${esc(d.text.slice(0,70))}${d.text.length>70?"…":""} <span>· ${d.status==="new"?"waiting to be sorted":d.status==="error"?"couldn't sort":esc(d.result||("sorted to "+(AN[d.area]||d.area||"")))}</span></div>`).join("");
+  const el=$("view");
+  if(!S.ready){el.innerHTML=`<p class="empty">${S.stale?"Can't reach Atlas right now. Your dumps will still save when it reconnects.":"Loading…"}</p>`;return}
+  if(v==="home")el.innerHTML=boardv();
+  else if(v==="needs")el.innerHTML=needs();
+  else if(v==="tasks")el.innerHTML=tasksv();
+  else if(v==="today")el.innerHTML=today();
+  else if(v==="areas")el.innerHTML=areas();
+  else el.innerHTML=logv();
+  if(S.openNote){const f=document.querySelector(`[data-nf="${CSS.escape(S.openNote)}"]`);if(f){f.classList.add("on");f.querySelector("input").focus()}}
+}
+// Track view: Jacob's system drawn as a drift course. Each life area is a judged zone; dumps wait in staging;
+// Atlas sits in the tower; the tach shows today's background runs.
+const COURSE="M70,250 C70,120 170,60 300,70 C420,80 450,170 540,150 C640,128 660,40 760,70 C860,100 860,230 770,280 C690,325 600,270 520,300 C430,335 420,410 300,400 C170,390 70,380 70,250 Z";
+const SHORT={stores:"Stores",brand:"Brand",zzx:"ZZX",clients:"Clients",drift:"Drift",personal:"Personal"};
+const ZPOS=[0.04,0.2,0.36,0.52,0.7,0.86];
+const SCHED=[[7,40],[9,10],[12,40],[13,10],[15,10],[17,40],[19,10],[22,10]];
+function nyNow(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"numeric",hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));return (+p.hour%24)*60+(+p.minute)}
+function zoneState(slug){
+  const cards=S.cards.filter(c=>c.area===slug&&c.status==="open").length;
+  const late=T.rows?T.rows.filter(r=>!T.done.has(r.id)&&areaOf(r.project)===slug&&r.due_date&&r.due_date<TODAY()).length:(S.areas[slug]&&S.areas[slug].late)||0;
+  return {cards,late,flag:late?"red":cards?"yellow":"green"};
+}
+function home(){
+  const waiting=S.dumps.filter(d=>d.status==="new").length;
+  const now=nyNow();const done=SCHED.filter(([h,m])=>h*60+m<=now).length;
+  const nx=SCHED.find(([h,m])=>h*60+m>now);const mins=nx?nx[0]*60+nx[1]-now:null;
+  const openCards=S.cards.filter(c=>c.status==="open").length;
+  const ang=-120+240*(done/SCHED.length);
+  const zones=AREAS.map(([s,n],i)=>{const z=zoneState(s);return `<g class="zone z-${z.flag}" data-zone="${s}" tabindex="0" role="button" aria-label="${esc(n)}: ${z.cards} cards, ${z.late} late">
+    <circle r="34" class="zr"></circle><circle r="25" class="zc"></circle><text class="zn" y="8">${z.cards||""}</text>
+    <text class="zl" y="62">${esc(SHORT[s])}</text>${z.late?`<text class="zlate" y="86">${z.late} late</text>`:""}</g>`}).join("");
+  return `<div class="trackwrap">
+  <svg class="track" viewBox="0 0 640 580" role="img" aria-label="Your areas as zones on a drift course">
+    <g transform="translate(${TX},${TY}) scale(${SX},${SY})">
+      <path id="course" d="${COURSE}" class="tarmac" vector-effect="non-scaling-stroke"></path>
+      <path d="${COURSE}" class="edge" vector-effect="non-scaling-stroke"></path>
+      <path d="${COURSE}" class="line" vector-effect="non-scaling-stroke"></path>
+    </g>
+    <g class="stage"><rect x="16" y="528" width="250" height="44" rx="10"></rect><text x="32" y="557">Staging: ${waiting?waiting+" dump"+(waiting>1?"s":"")+" waiting":"clear"}</text></g>
+    <g class="tower" transform="translate(205,315)"><rect x="-88" y="-56" width="176" height="112" rx="14"></rect><text y="-14">Atlas</text><text y="18" class="tsub">${openCards} need${openCards===1?"s":""} you</text><text y="42" class="tsub2">${S.log[0]?esc(S.log[0].job)+" "+esc(ago(S.log[0].at)):"no runs yet"}</text></g>
+    <circle r="12" class="car"></circle>
+    ${zones}
+  </svg></div>
+  <div class="dash">
+    <div class="tach"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M15,70 A50,50 0 1,1 105,70" class="tbg"/><path d="M15,70 A50,50 0 1,1 105,70" class="tfill" style="stroke-dasharray:${Math.round(236*done/SCHED.length)} 400"/><line x1="60" y1="66" x2="60" y2="26" class="needle" transform="rotate(${ang} 60 66)"/></svg>
+      <div><b class="num">${done}/${SCHED.length}</b> background runs today<br><span class="why">${mins!=null?"Next in "+(mins>=60?Math.floor(mins/60)+" h "+(mins%60)+" min":mins+" min"):"Done for today"}</span></div></div>
+    <p class="legend"><span class="lg g"></span>clear <span class="lg y"></span>needs you <span class="lg r"></span>late tasks. Tap a zone to see its cards.</p>
+  </div>`;
+}
+const TX=34,TY=16,SX=0.66,SY=1.12;
+let carRaf=0;
+function placeZones(){
+  const path=document.getElementById("course");if(!path)return;const L=path.getTotalLength();
+  const at=f=>{const p=path.getPointAtLength(L*f);return [p.x*SX+TX,p.y*SY+TY]};
+  document.querySelectorAll(".zone").forEach((g,i)=>{const [x,y]=at(ZPOS[i]);g.setAttribute("transform",`translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    const a=x>520?"end":x<110?"start":"middle";const dx=a==="end"?30:a==="start"?-30:0;g.querySelectorAll(".zl,.zlate").forEach(t=>{t.style.textAnchor=a;t.setAttribute("x",dx)})});
+  cancelAnimationFrame(carRaf);const car=document.querySelector(".car");
+  if(!car||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const t0=performance.now();const step=t=>{if(!car.isConnected)return;const [x,y]=at(((t-t0)/16000)%1);car.setAttribute("cx",x);car.setAttribute("cy",y);carRaf=requestAnimationFrame(step)};carRaf=requestAnimationFrame(step);
+}
+const H={rows:null,busy:false};
+async function loadNotes(){if(!S.sb||H.busy)return;H.busy=true;
+  try{H.rows=sqlRows(await S.sb.callTool("Supabase","execute_sql",{project_id:"vryynkddxypfsxythtfi",query:"select project,area,kind,title,public,status,at from core_handoff where direction='to_atlas' and at > now()-interval '7 days' order by at desc limit 40"}))}catch(_){H.rows=H.rows||[]}
+  H.busy=false;render()}
+function boardv(){
+  if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
+  if(H.rows===null&&!H.busy&&S.sb)loadNotes();
+  const td=TODAY();const live=T.rows?T.rows.filter(r=>!T.done.has(r.id)):null;
+  const b=S.brief&&S.brief.areas||{};
+  const waiting=S.dumps.filter(d=>d.status==="new").length;
+  const last=S.log[0];
+  const head=`<p class="notice">${waiting?`${waiting} dump${waiting>1?"s":""} waiting to be sorted · `:""}${last?`Last run: ${esc(last.job)} ${esc(ago(last.at))}`:"No runs yet"}</p>`;
+  const cols=AREAS.map(([s2,n])=>{
+    const cards=S.cards.filter(c=>c.area===s2&&c.status==="open");
+    const mine=live?live.filter(r=>areaOf(r.project)===s2):[];
+    const late=live?mine.filter(r=>r.due_date&&r.due_date<td).length:((S.areas[s2]&&S.areas[s2].late)||0);
+    const next=mine.filter(r=>r.due_date&&r.due_date>=td).slice(0,2);
+    const open=S.areas[s2]&&S.areas[s2].open;
+    return `<div class="col"><h3>${esc(n)} <span class="num why">${open??""}</span></h3>
+    ${cards.map(c=>`<button class="brow y" data-zone="${s2}"><b>Needs you</b>${esc(c.title)}</button>`).join("")}
+    ${(()=>{const m=S.areas[s2]&&S.areas[s2].numbers;if(!m||m.rev7==null)return"";const money=v=>"$"+Math.round(+v||0).toLocaleString();return `<div class="brow g"><b>Store · ${esc(ago(m.at))}</b>${money(m.rev7)} this week · ${m.orders7??0} orders · MTD ${money(m.mtd)} of ${money(m.target)}${m.pace?" · "+esc(m.pace):""}</div>`})()}
+    ${late?`<div class="brow r"><b>Late</b><span class="num">${late}</span> task${late>1?"s":""} past due</div>`:""}
+    ${next.map(r=>`<div class="brow"><b>${r.due_date===td?"Today":esc(new Date(r.due_date+"T12:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"}))}${r.at_time&&r.at_time!=="00:00"?" · "+esc(r.at_time):""}</b>${esc(r.content)}</div>`).join("")}
+    ${(H.rows||[]).filter(h=>h.area===s2).slice(0,2).map(h=>`<div class="brow p"><b>${esc(h.project)} · ${esc(ago(h.at))}</b>${esc(h.title)}</div>`).join("")}
+    ${b[s2]?`<div class="brow g"><b>Agent says</b>${esc(b[s2])}</div>`:""}
+    ${!cards.length&&!late&&!next.length&&!b[s2]&&!(S.areas[s2]&&S.areas[s2].numbers)?`<p class="why" style="margin:4px 0">All clear.</p>`:""}
+    </div>`}).join("");
+  return head+`<div class="board">${cols}</div>`;
+}
+function needs(){
+  const list=S.cards.filter(c=>OPEN.includes(c.status)&&(S.filter==="all"||c.area===S.filter));
+  const counts={};for(const c of S.cards)if(c.status==="open")counts[c.area]=(counts[c.area]||0)+1;
+  const chips=`<div class="chips"><button class="chip" data-f="all" aria-pressed="${S.filter==="all"}">All</button>${AREAS.filter(([s])=>counts[s]).map(([s,n])=>`<button class="chip" data-f="${s}" aria-pressed="${S.filter===s}">${esc(n)} <span class="num">${counts[s]}</span></button>`).join("")}</div>`;
+  if(!list.length)return chips+`<p class="empty">Nothing needs you. Atlas checks in through the day.</p>`;
+  return chips+list.map(card).join("");
+}
+function card(c){
+  const d=c.draft;const tapped=c.status!=="open";
+  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",note:"Note sent. Atlas will redo it."}[c.status]||"";
+  return `<article class="card">
+  <div class="area">${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
+  <h3>${esc(c.title)}</h3>
+  ${c.body?`<p>${esc(c.body)}</p>`:""}
+  ${c.why?`<p class="why">${esc(c.why)}</p>`:""}
+  ${d&&d.text?`<details><summary>Draft${d.to?" to "+esc(d.to):""}${d.where?" · in "+esc(d.where==="outlook"?"Outlook":"Gmail"):""}</summary>${d.subject?`<p><b>${esc(d.subject)}</b></p>`:""}<div class="draft">${esc(d.text)}</div></details>`:""}
+  ${c.link&&/^https:\/\//.test(c.link)?`<p><a href="${esc(c.link)}" target="_blank" rel="noopener">Open</a></p>`:""}
+  ${tapped?`<p class="state">${state}</p><div class="acts"><button class="skip" data-a="undo" data-id="${esc(c.id)}">Undo</button></div>`:
+  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Change it</button></div>
+  <form class="noteform" data-nf="${esc(c.id)}"><input aria-label="What to change" placeholder="e.g. make it shorter, say Tuesday"><button class="ok" type="submit">Send</button></form>`}
+</article>`;
+}
+function today(){
+  const b=S.brief;
+  if(!b)return`<p class="empty">No brief yet. The morning run writes it.</p>`;
+  const tz=new Date().toLocaleDateString("en-CA");
+  return `${b.date&&b.date!==tz?`<p class="notice">This brief is from ${esc(b.date)}.</p>`:""}
+  <h2 class="head">${esc(b.headline)}</h2>
+  ${S.tts?`<p><button class="say" id="say">Read it to me</button></p>`:""}
+  <ol class="top3">${(b.top||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
+  <div class="alist">${Object.entries(b.areas||{}).map(([k,t])=>`<div class="aline"><b>${esc(AN[k]||k)}</b>${esc(t)}</div>`).join("")}</div>
+  <p class="notice" style="margin-top:16px">Written ${esc(ago(b.at))}</p>`;
+}
+function areas(){
+  const TI=[["Tracks tasks","sorts your dumps into it"],["Knows the area","memory updated nightly"],["Drafts for you","replies and plans, you tap"],["Acts alone","only what you promote; never public-facing"]];
+  const lv=a=>{const au=Object.assign({tasks:"act",mail:"draft"},a.autonomy||{});const vals=Object.values(au);
+    const acts=vals.filter(v=>v==="act").length;return [1,a.knowledge?1:0,vals.includes("draft")||acts?1:0,acts===0?0:acts>=vals.length?1:0.5]};
+  return `<div class="treeroot">Atlas</div><div class="stem"></div><div class="branches">${AREAS.map(([s2,n])=>{const a=S.areas[s2]||{};const L=lv(a);const cards=S.cards.filter(c=>c.area===s2&&c.status==="open").length;
+  return `<div class="br"><h3>${esc(n)}</h3><div class="why num">${a.open??"–"} open · ${cards} need${cards===1?"s":""} you</div>
+  <ul class="tiers">${TI.map(([t,sub],i)=>`<li class="${L[i]===1?"on":L[i]?"half":""}"><span class="dot"></span><span>${t}<small>${sub}</small></span></li>`).join("")}</ul>
+  <p class="badges">${Object.entries(Object.assign({tasks:"act",mail:"draft"},a.autonomy||{})).map(([k,l])=>`<span class="badge b-${esc(l)}">${esc(k)}: ${esc({tell:"tells you",draft:"drafts",act:"acts"}[l]||l)}</span>`).join("")}</p>
+  ${a.knowledge?`<details><summary>What Atlas knows</summary><div class="draft">${esc(a.knowledge)}</div></details>`:""}</div>`}).join("")}</div>
+  <p class="notice" style="margin-top:12px">Filled = unlocked, half = partly. Public-facing work always stays at drafts.</p>`;
+}
+function logv(){
+  if(!S.log.length)return`<p class="empty">No runs yet.</p>`;
+  return `<ul class="log">${S.log.map(r=>`<li><time>${esc(new Date(r.at).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}))}</time><b>${esc(r.job)}</b> ${esc(r.note)}</li>`).join("")}</ul>`;
+}
+
+async function tap(id,status,note){
+  const c=S.cards.find(x=>x.id===id);if(!c||!S.db)return;
+  const patch=status==="undo"?{status:"open",note:""}:{status,tapped:new Date().toISOString(),...(note?{note}:{})};
+  try{await S.db.doc("cards/"+id).update(patch)}catch(e){alertLine("Couldn't save that tap. Try again.")}
+}
+function alertLine(t){$("meter").textContent=t}
+
+document.addEventListener("click",e=>{
+  const zn=e.target.closest("[data-zone]");if(zn){S.filter=zn.dataset.zone;location.hash="needs";return}
+  const f=e.target.closest("[data-f]");if(f){S.filter=f.dataset.f;render();return}
+  const tf=e.target.closest("[data-tf]");if(tf){T.filter=tf.dataset.tf;render();return}
+  const rl=e.target.closest("[data-t=reload]");if(rl){T.err="";loadTasks();return}
+  const dn=e.target.closest("[data-done]");if(dn){completeTask(dn.dataset.done);return}
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const id=b.dataset.id,a=b.dataset.a;
+  if(a==="noteopen"){S.openNote=S.openNote===id?null:id;render();return}
+  tap(id,a);
+});
+document.addEventListener("submit",e=>{
+  const nf=e.target.closest("[data-nf]");if(!nf)return;e.preventDefault();
+  const t=nf.querySelector("input").value.trim();if(!t)return;S.openNote=null;tap(nf.dataset.nf,"note",t);
+});
+$("dumpForm").addEventListener("submit",async e=>{
+  e.preventDefault();const ta=$("dumpText");const text=ta.value.trim();if(!text&&!S.pics.length)return;
+  if(!S.db){alertLine("Not connected, kept your text.");return}
+  $("go").disabled=true;$("go").textContent=S.pics.length?"Uploading…":"Saving…";
+  try{const photos=[];
+    for(const p of S.pics){if(!p.id){const r=await S.assets.upload(p.blob);p.id=r.id}photos.push(p.id)}
+    await S.db.collection("dumps").add({text:text||"(photo)",photos,at:new Date().toISOString(),status:"new"});
+    ta.value="";S.pics=[];drawPics();try{localStorage.removeItem("atlasDraft")}catch(_){}}
+  catch(err){alertLine(err&&err.code==="quota_exceeded"?"Atlas storage is full.":"Couldn't save. Your text is still here.")}
+  $("go").disabled=false;$("go").textContent="Drop it in";
+});
+async function shrink(file){
+  try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",0.82))}catch(_){return file}
+}
+function drawPics(){$("thumbs").innerHTML=S.pics.map((p,i)=>`<div><img src="${p.url}" alt="Photo ${i+1}"><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join("")}
+$("cam").addEventListener("change",async e=>{
+  for(const f of [...e.target.files].slice(0,6-S.pics.length)){const blob=await shrink(f);S.pics.push({blob,url:URL.createObjectURL(blob)})}
+  e.target.value="";drawPics();
+});
+$("thumbs").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;const p=S.pics.splice(+b.dataset.rm,1)[0];if(p)URL.revokeObjectURL(p.url);drawPics()});
+$("dumpText").addEventListener("input",e=>{try{localStorage.setItem("atlasDraft",e.target.value)}catch(_){}});
+try{const d=localStorage.getItem("atlasDraft");if(d)$("dumpText").value=d}catch(_){}
+addEventListener("hashchange",render);
+document.addEventListener("keydown",e=>{const z=e.target.closest&&e.target.closest("[data-zone]");if(z&&(e.key==="Enter"||e.key===" ")){e.preventDefault();S.filter=z.dataset.zone;location.hash="needs"}});
+document.addEventListener("click",async e=>{
+  if(e.target.id!=="say"||!S.tts||!S.brief)return;
+  const b=S.brief;const txt=[b.headline,...(b.top||[]),...Object.entries(b.areas||{}).map(([k,t])=>(AN[k]||k)+". "+t)].join(". ").slice(0,1990);
+  try{await S.tts.speak(txt)}catch(_){}
+});
+
+(async()=>{
+  render();
+  const timer=setTimeout(()=>{if(!S.ready){S.stale=true;render()}},10000);
+  const db=await claude.use("db");
+  if(!db){clearTimeout(timer);S.stale=true;render();return}
+  S.db=db;
+  const done=()=>{if(!S.ready){S.ready=true;clearTimeout(timer)}render()};
+  const err=()=>{S.stale=true;done()};
+  db.collection("cards").orderBy("at","desc").limit(200).onSnapshot(s=>{S.cards=s.docs.map(d=>({id:d.id,...d.data()}));done()},err);
+  db.collection("dumps").orderBy("at","desc").limit(8).onSnapshot(s=>{S.dumps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
+  db.doc("today/brief").onSnapshot(s=>{S.brief=s.exists?s.data():null;render()},()=>{});
+  db.collection("areas").onSnapshot(s=>{S.areas=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));render()},()=>{});
+  db.doc("runs/log").onSnapshot(s=>{S.log=(s.exists&&s.data().items)||[];render()},()=>{});
+  claude.use("mcp").then(m=>{S.sb=m;if(view()==="tasks"){T.rows=null;T.err=""}render()});
+  claude.use("assets").then(a=>{S.assets=a;if(a){const l=$("camL");l.hidden=false;l.style.display=""}});
+  claude.use("tts").then(t=>{S.tts=t;render()});
+  const d=await claude.use("dictation");
+  if(d){const m=$("mic");m.hidden=false;let on=false;
+    d.onFinal(({text})=>{const ta=$("dumpText");ta.value=(ta.value?ta.value.trimEnd()+" ":"")+text});
+    d.onState(({state})=>{on=state==="listening";m.dataset.on=on?"1":"0"});
+    m.addEventListener("click",()=>{if(on){d.stop().catch(()=>{});return}d.start().catch(e=>{if(e&&e.code==="not_granted")m.hidden=true})});
+  }
+})();
+}
+</script>
+</body>
+</html>

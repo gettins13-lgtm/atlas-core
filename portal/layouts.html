@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas layout options</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain and organised, a reference sheet for picking one.
+   IDEA: an architect's option board: the same system drawn three ways, labelled A B C.
+   PICTURE: each option is itself the picture, full width, with real numbers.
+   COLOUR and TYPE: white ground, ink, one green for "done/unlocked", amber for "needs you", coral for late; Inter only.
+   LAYOUT: one column; option header, drawing, two lines on what it is good at. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1513);--ink:light-dark(#121816,#e6ece9);--mute:light-dark(#5d6864,#9aa8a2);--line:light-dark(#dfe5e2,#26302c);--soft:light-dark(#f4f7f5,#17201c);--g:#1f7a55;--a:#d9a21b;--r:#e0533d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0}
+.lead{color:var(--mute);margin:0 0 20px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+nav a{padding:10px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+section{border-top:1px solid var(--line);padding:24px 0 32px}
+.oh{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.tag{font-weight:700;color:var(--g)}
+.good{color:var(--mute);margin:4px 0 16px;max-width:68ch}
+.note{font-size:13px;color:var(--mute)}
+/* A: skill tree */
+.tree{display:grid;gap:14px}
+.root{justify-self:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 22px;font-weight:700}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:12px;position:relative}
+.br{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.br h3{font-size:16px;margin:0 0 2px}
+.br .meta{font-size:13px;color:var(--mute);margin-bottom:10px}
+.tiers{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tiers li{display:flex;gap:10px;align-items:center;position:relative;padding:6px 0;font-size:14px}
+.tiers li:not(:last-child)::after{content:"";position:absolute;left:8px;top:24px;height:calc(100% - 12px);border-left:2px solid var(--line)}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);background:var(--bg);z-index:1}
+.on .dot{background:var(--g);border-color:var(--g)}
+.half .dot{background:linear-gradient(90deg,var(--g) 50%,var(--bg) 50%);border-color:var(--g)}
+.tiers small{color:var(--mute);display:block;font-size:12px}
+.stem{justify-self:center;width:2px;height:14px;background:var(--line)}
+/* B: system map */
+.fig{position:relative;min-height:420px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+/* C: board */
+.board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.col{background:var(--soft);border-radius:12px;padding:12px;scroll-snap-align:start}
+.col h3{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px}
+.row b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.row.y{border-left:4px solid var(--a)}.row.r{border-left:4px solid var(--r)}.row.g{border-left:4px solid var(--g)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}.cmp th,.cmp td{border-top:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}.cmp th{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.board{grid-template-columns:repeat(6,82%)}.cmp{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Three ways to draw your system</h1>
+  <p class="lead">Same real data in each (snapshot from 5 Dec, 2:45 pm): your six areas, their agents, the background runs and what's waiting. Pick one and it becomes the portal's home screen.</p>
+  <nav><a href="#a">A · Skill tree</a><a href="#b">B · System map</a><a href="#c">C · Board</a><a href="#compare">Compare</a></nav>
+
+  <section id="a">
+    <div class="oh"><span class="tag">A</span><h2>Skill tree</h2></div>
+    <p class="good">Atlas at the top, one branch per area, and each branch levels up as the agent earns trust: it learns the area, then drafts, then acts alone. Good for seeing what Atlas can already do for you and what's next to unlock.</p>
+    <div class="tree" id="tree"></div>
+    <div class="legend"><span><i style="background:var(--g)"></i>unlocked</span><span><i style="background:linear-gradient(90deg,var(--g) 50%,transparent 50%);border:1px solid var(--g)"></i>partly</span><span><i style="border:2px solid var(--line)"></i>locked</span></div>
+  </section>
+
+  <section id="b">
+    <div class="oh"><span class="tag">B</span><h2>System map</h2></div>
+    <p class="good">How things flow: your inputs on the left feed Atlas in the middle, which hands work to the six area agents, which produce cards, tasks and the brief on the right. Good for seeing where something came from and whether every part is running.</p>
+    <div class="fig"><svg id="map" role="img" aria-label="Inputs flow into Atlas, out to six area agents, then to outputs"></svg></div>
+  </section>
+
+  <section id="c">
+    <div class="oh"><span class="tag">C</span><h2>Board</h2></div>
+    <p class="good">One column per area with what needs you, what's late and what the agent is watching. No drawing, just the work. Good for a quick daily scan, and the most useful at a glance on a phone.</p>
+    <div class="board" id="board"></div>
+    <div class="legend"><span><i style="background:var(--a)"></i>needs you</span><span><i style="background:var(--r)"></i>late</span><span><i style="background:var(--g)"></i>agent is watching</span></div>
+  </section>
+
+  <section id="compare">
+    <h2 style="margin-bottom:12px">Compare</h2>
+    <table class="cmp"><thead><tr><th>Option</th><th>Best at</th><th>Weaker at</th></tr></thead><tbody>
+      <tr><td><b>A · Skill tree</b></td><td>Progress over time: which areas Atlas handles alone and what to unlock next</td><td>Day-to-day items stay one tap away</td></tr>
+      <tr><td><b>B · System map</b></td><td>How the whole system connects, and spotting a broken part</td><td>Least useful for "what do I do now"</td></tr>
+      <tr><td><b>C · Board</b></td><td>Daily scan: what needs you in each area right now</td><td>Doesn't show how it's all wired or what's improving</td></tr>
+    </tbody></table>
+    <p class="note">Mixes work too, for example the Board as home with the Skill tree on the Areas tab.</p>
+  </section>
+</div>
+<script>
+{
+const A=[
+ {s:"stores",n:"Stores",open:4,late:1,cards:2,agent:"Stores agent",watch:"Giveaway draw Dec 7; glove vendor reply",items:["Tyler Basham wants tracking (MidwayPlus)","Idea 5/10: signed calendar poster"],lv:[1,1,0.5,0]},
+ {s:"brand",n:"Socials & brand",open:28,late:27,cards:0,agent:"Brand agent",watch:"Monday post ideas (weekly scan)",items:["Failed Saturday Short to republish"],lv:[1,1,0,0]},
+ {s:"zzx",n:"ZZX business",open:6,late:0,cards:0,agent:"ZZX agent",watch:"impact.com payment issue",items:["Zach ad report due 12/9"],lv:[1,1,0,0]},
+ {s:"clients",n:"Client companies",open:14,late:2,cards:0,agent:"Clients agent",watch:"RTR shipping cutoff Dec 15; Meta access block",items:["RTR budget review 12/7","LES PRI handout 12/7"],lv:[1,1,0.5,0]},
+ {s:"drift",n:"Drift announcing",open:4,late:0,cards:0,agent:"Drift agent",watch:"South Florida trip ~Dec 16-20",items:["Footage permissions due 12/10"],lv:[1,1,0,0]},
+ {s:"personal",n:"Personal & home",open:115,late:96,cards:1,agent:"Personal agent",watch:"Cruise deals, Canaveral Groves houses",items:["Reply to Linda Woodrich, drafted","Call Mom and Grandma 12/8"],lv:[1,1,0.5,0]}];
+const TIERS=[["Tracks tasks","sorts your dumps into it"],["Knows the area","memory updated nightly"],["Drafts for you","replies and plans, you tap"],["Acts alone","once you promote it"]];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// A
+document.getElementById("tree").innerHTML=`<div class="root">Atlas</div><div class="stem"></div><div class="branches">${A.map(a=>`<div class="br"><h3>${esc(a.n)}</h3><div class="meta num">${a.open} open · ${a.cards} need you</div><ul class="tiers">${TIERS.map(([t,s],i)=>`<li class="${a.lv[i]===1?"on":a.lv[i]?"half":""}"><span class="dot"></span><span>${t}<small>${s}</small></span></li>`).join("")}</ul></div>`).join("")}</div>`;
+// C
+document.getElementById("board").innerHTML=A.map(a=>`<div class="col"><h3>${esc(a.n)} <span class="num" style="color:var(--mute)">${a.open}</span></h3>
+ ${a.items.map((t,i)=>`<div class="row ${i<a.cards?"y":"r"}"><b>${i<a.cards?"Needs you":"Next up"}</b>${esc(t)}</div>`).join("")}
+ ${a.late?`<div class="row r"><b>Late</b><span class="num">${a.late}</span> task${a.late>1?"s":""} past due</div>`:""}
+ <div class="row g"><b>Watching</b>${esc(a.watch)}</div></div>`).join("");
+// B
+const svg=document.getElementById("map");
+const IN=["Brain dumps","Gmail","Outlook","Calendars","Tasks (Supabase)"],OUT=["Cards to approve","Tasks filed","Morning brief","Area memory"];
+const RUNS="Runs: sweep 3×, sort 4×, nightly review";
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;const nar=W<560;
+ const cx=W/2,colIn=nar?W*0.17:W*0.12,colOut=nar?W*0.83:W*0.88,ax=nar?W*0.5:W*0.5;
+ const node=(x,y,t,cls,w)=>{w=w||Math.min(nar?118:150,W*0.3);return `<g><rect x="${x-w/2}" y="${y-16}" width="${w}" height="32" rx="8" class="${cls}"/><text x="${x}" y="${y+5}" text-anchor="middle" class="t ${cls}t">${esc(t)}</text></g>`};
+ const ly=(i,n)=>40+i*(H-80)/(n-1);
+ let s=`<style>.n{fill:var(--bg);stroke:var(--line)}.t{font:500 ${nar?11:13}px Inter,sans-serif;fill:var(--ink)}.c{fill:var(--ink)}.ct{fill:var(--bg);font-weight:700}.ar{fill:var(--soft);stroke:var(--line)}.l{stroke:var(--line);fill:none;stroke-width:1.5}.lh{stroke:var(--g);fill:none;stroke-width:1.5;opacity:.6}</style>`;
+ const coreY=H/2;
+ const areaX=nar?cx:W*0.5;
+ // area ring
+ const AR=A.map((a,i)=>({a,x:nar?cx+(i%2?1:-1)*W*0.13:cx+Math.cos(Math.PI*(i/(A.length-1))-Math.PI/2+Math.PI)*0+((i%2?1:-1)*W*0.12),y:ly(i,A.length)}));
+ IN.forEach((t,i)=>{const y=ly(i,IN.length);s+=`<path class="l" d="M${colIn+55},${y} C${(colIn+cx)/2},${y} ${(colIn+cx)/2},${coreY} ${cx-50},${coreY}"/>`});
+ OUT.forEach((t,i)=>{const y=ly(i,OUT.length);s+=`<path class="lh" d="M${cx+50},${coreY} C${(colOut+cx)/2},${coreY} ${(colOut+cx)/2},${y} ${colOut-60},${y}"/>`});
+ IN.forEach((t,i)=>s+=node(colIn,ly(i,IN.length),t,"n",nar?100:130));
+ OUT.forEach((t,i)=>s+=node(colOut,ly(i,OUT.length),t,"n",nar?100:130));
+ s+=node(cx,coreY,"Atlas","c",100);
+ // agents ring around Atlas
+ const R=Math.min(W*0.2,H*0.36);
+ A.forEach((a,i)=>{const ang=-Math.PI/2+i*(2*Math.PI/A.length);const x=cx+Math.cos(ang)*R*(nar?0.9:1.1),y=coreY+Math.sin(ang)*R;
+   s+=`<line class="l" x1="${cx}" y1="${coreY}" x2="${x}" y2="${y}"/>`;});
+ s+=node(cx,coreY,"Atlas","c",100);
+ A.forEach((a,i)=>{const ang=-Math.PI/2+i*(2*Math.PI/A.length);const x=cx+Math.cos(ang)*R*(nar?0.9:1.1),y=coreY+Math.sin(ang)*R;s+=node(x,y,a.n.split(" ")[0]+(a.cards?` · ${a.cards}`:""),"ar",nar?78:110)});
+ s+=`<text x="${cx}" y="${H-6}" text-anchor="middle" class="t" style="fill:var(--mute)">${esc(RUNS)}</text>`;
+ svg.innerHTML=s;}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+}
+</script>
+</body>
+</html>
