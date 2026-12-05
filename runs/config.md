@@ -13,3 +13,14 @@ Each run starts by reading CLAUDE.md and runs/config.md. PC-only work stays in J
 
 ## Other scheduled tasks
 Jacob's own scheduled tasks keep running unchanged and post results to Slack #claude-task-log (C0CGEBU365D). The sweep's `task-log` skill files them into areas; the nightly review's `store-pulse` adds Jako13 store numbers (read-only, Shopify via Zapier connection 0258a10c-1713-8c74-9575-0db0f82d3439 because the Shopify connector points at Lake Erie Speedway). `watches` is written but not scheduled until Jacob switches the originals off.
+
+## Old app overlap (what the old Atlas app still does; Core must not double it)
+Change a line to OFF only after Jacob OKs switching the old job off.
+| Old app job | Old app status | Core's version |
+|---|---|---|
+| 5am maintenance: roll overdue | ON | day-start step 1 (idempotent, safe to run too) |
+| Auto-plan the day | ON | day-start step 6 waits |
+| Waiting-on-reply chase tasks | ON | chasers skips threads with a `waiting` task |
+| Spinach recaps → tasks | ON | meetings logs only |
+| Package tasks | ON | day-start step 5 brief lines only |
+| Evening shutdown push | ON | wrap writes the portal, no push |

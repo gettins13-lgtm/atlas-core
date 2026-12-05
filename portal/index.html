@@ -67,6 +67,17 @@ summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .foodbox ul{margin:6px 0;padding-left:18px}.foodbox .fbtn{display:flex;gap:8px;margin-top:8px}
 .foodbox button{min-height:44px;border-radius:10px;border:0;padding:0 14px;font:700 15px Inter,sans-serif}
 .foodbox .fy{background:var(--lime);color:var(--green)}.foodbox .fn{background:rgba(255,255,255,.18);color:#fff}
+.dnav{display:flex;align-items:center;gap:8px;margin:4px 0 10px}.dnav h2{flex:1;margin:0;font-size:18px}
+.dnav button,.dbtn{min-height:44px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;padding:0 12px}
+.dbtn.pri{background:var(--green);color:#fff;border:0}
+.dtl{position:relative;border-left:2px solid var(--line);margin-left:44px}
+.hr{position:absolute;left:-46px;width:40px;text-align:right;font-size:12px;color:var(--mute);transform:translateY(-7px)}
+.hl{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.blk{position:absolute;left:6px;right:0;border-radius:8px;padding:3px 8px;font-size:13px;line-height:1.25;overflow:hidden;border:0;text-align:left;color:var(--ink);font-family:Inter,sans-serif}
+.blk.ev{background:var(--chip);border-left:4px solid var(--mute)}.blk.tk{background:var(--lime);color:#10201c;border-left:4px solid var(--green)}
+.blk small{display:block;opacity:.75}.now{position:absolute;left:-4px;right:0;border-top:2px solid var(--coral)}
+.unp{margin:14px 0}.unp h3{font-size:15px;margin:0 0 6px}.urow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.urow span{flex:1}
+.bmenu{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px;border-radius:10px;background:var(--chip)}.bmenu b{width:100%}
 .noteform{display:none;gap:8px;margin-top:8px}.noteform.on{display:flex}
 .noteform input{flex:1;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 .state{font-size:14px;font-weight:600;color:var(--green)}
@@ -147,6 +158,7 @@ ol.top3{padding-left:22px;margin:0 0 18px}ol.top3 li{margin-bottom:8px;font-size
 </div></header>
 <nav><div class="wrap" id="tabs">
   <a href="#home" data-v="home">Board</a>
+  <a href="#day" data-v="day">Day</a>
   <a href="#needs" data-v="needs">Needs you<b id="badge" hidden></b></a>
   <a href="#tasks" data-v="tasks">Tasks</a>
   <a href="#today" data-v="today">Today</a>
@@ -162,7 +174,7 @@ const S={assets:null,pics:[],sb:null,cards:[],dumps:[],brief:null,areas:{},log:[
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
-const view=()=>{const h=location.hash.slice(1);return["home","needs","tasks","today","areas","log"].includes(h)?h:"home"};
+const view=()=>{const h=location.hash.slice(1);return["home","needs","tasks","day","today","areas","log"].includes(h)?h:"home"};
 const OPEN=["open","note","approved","skipped"];
 const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
 const areaOf=p=>PROJ[p]||(p?"clients":"personal");
@@ -212,6 +224,7 @@ function render(){
   if(v==="home")el.innerHTML=boardv();
   else if(v==="needs")el.innerHTML=needs();
   else if(v==="tasks")el.innerHTML=tasksv();
+  else if(v==="day")el.innerHTML=dayv();
   else if(v==="today")el.innerHTML=today();
   else if(v==="areas")el.innerHTML=areas();
   else el.innerHTML=logv();
@@ -411,6 +424,91 @@ async function foodUndo(){
   catch(_){foodShow(`<p>Couldn't undo. Tell Atlas in a dump.</p>`)}
 }
 document.addEventListener("click",e=>{const f=e.target.closest("[data-food]");if(!f)return;if(f.dataset.food==="undo")foodUndo();else{F.last=null;foodShow("")}});
+
+
+/* ---- Day: tasks + calendar together (the old app's planner engine still auto-plans at 5am) ---- */
+const DY={date:null,tasks:null,events:null,err:"",busy:false,sel:null,at:0};
+const NY="America/New_York";
+const nyYmd=d=>d.toLocaleDateString("en-CA",{timeZone:NY});
+const nyMin=d=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:NY,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);return +p.find(x=>x.type==="hour").value*60+ +p.find(x=>x.type==="minute").value};
+const hhmm=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const h12=m=>{const h=Math.floor(m/60),mm=m%60;return `${h%12||12}${mm?":"+String(mm).padStart(2,"0"):""}${h<12?"a":"p"}`};
+function addDays(ymdS,n){const d=new Date(ymdS+"T12:00:00");d.setDate(d.getDate()+n);return ymd(d)}
+function jsonBits(x,out=[]){if(x==null)return out;if(typeof x==="string"){const t=x.trim();if(t[0]==="{"||t[0]==="["){try{jsonBits(JSON.parse(t),out);return out}catch(_){}}return out}
+  if(Array.isArray(x)){x.forEach(v=>jsonBits(v,out));return out}if(typeof x==="object"){if(x.start&&(x.subject||x.summary))out.push(x);for(const k of Object.keys(x))if(k!=="start"&&k!=="end")jsonBits(x[k],out)}return out}
+function evMin(t,dateS){ // {dateTime,timeZone} → minutes in NY on dateS, or null
+  if(!t||!t.dateTime)return null;let iso=t.dateTime.replace(/\.\d+$/,"");
+  if(!/[zZ]|[+-]\d\d:\d\d$/.test(iso)){if(/UTC/i.test(t.timeZone||""))iso+="Z";else{ // wall time in his own zone (Eastern)
+      const [d,tm]=iso.split("T");return d===dateS?(+tm.slice(0,2))*60+ +tm.slice(3,5):null}}
+  const dt=new Date(iso);return nyYmd(dt)===dateS?nyMin(dt):null}
+async function loadDay(){
+  if(!S.sb){DY.err="The Day view needs your Supabase connector allowed on this page.";render();return}
+  const D=DY.date||(DY.date=nyYmd(new Date()));const today=nyYmd(new Date());
+  DY.busy=true;render();
+  try{
+    const q=`select id,content,project,priority,due_date,duration_minutes,recur,to_char(due_datetime at time zone '${NY}','YYYY-MM-DD') as tdate,to_char(due_datetime at time zone '${NY}','HH24:MI') as at_time from tasks where completed_at is null and parent_id is null and (due_date='${D}' or (due_datetime at time zone '${NY}')::date='${D}'${D===today?` or (due_date<'${D}' and due_datetime is null)`:""}) order by due_datetime nulls last, priority desc limit 150`;
+    DY.tasks=sqlRows(await sb(q));DY.err="";
+  }catch(e){DY.err="Couldn't reach your tasks right now."}
+  DY.events=[];
+  const evs=[];
+  try{const r=await S.sb.callTool("Microsoft 365","outlook_calendar_search",{query:"*",afterDateTime:D+"T00:00:00",beforeDateTime:addDays(D,1)+"T00:00:00",limit:25});
+    for(const e of jsonBits(r))if(!e.isCancelled&&!e.isAllDay){const a=evMin(e.start,D),b=evMin(e.end,D);if(a!=null)evs.push({t:e.subject,a,b:b!=null&&b>a?b:a+30,src:"Outlook"})}}catch(_){DY.calErr=(DY.calErr||"")+" Outlook"}
+  try{const r=await S.sb.callTool("Google Calendar","list_events",{calendarId:"gettins13@gmail.com",startTime:D+"T00:00:00",endTime:addDays(D,1)+"T00:00:00",pageSize:50});
+    for(const e of jsonBits(r))if(e.status!=="cancelled"&&e.start&&e.start.dateTime){const a=evMin(e.start,D),b=evMin(e.end,D);if(a!=null)evs.push({t:e.summary,a,b:b!=null&&b>a?b:a+30,src:"Google"})}}catch(_){DY.calErr=(DY.calErr||"")+" Google"}
+  const seen=new Set();DY.events=evs.filter(e=>{const k=e.t+"|"+e.a;if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>x.a-y.a);
+  DY.busy=false;DY.at=Date.now();render();
+}
+function busyBlocks(){const b=DY.events.map(e=>[e.a,e.b]);for(const t of DY.tasks||[])if(t.at_time&&t.tdate===DY.date){const m=+t.at_time.slice(0,2)*60+ +t.at_time.slice(3,5);b.push([m,m+(+t.duration_minutes||15)])}return b.sort((x,y)=>x[0]-y[0])}
+function freeSlot(dur,from,to){const b=busyBlocks();let s=from;for(const [a,e] of b){if(e<=s)continue;if(a>=s+dur)break;s=Math.max(s,e)}s=Math.ceil(s/15)*15;return s+dur<=to?s:null}
+function dayWindow(t){const wk=[0,6].includes(new Date(DY.date+"T12:00:00").getDay());const personal=areaOf(t.project)==="personal";
+  if(wk)return personal?[17*60,21*60]:null; return personal?[17*60,21*60]:[8*60,18*60]}
+async function placeTask(t,startMin){
+  const D=DY.date;const ts=startMin==null?"null":`(('${D} ${hhmm(startMin)}')::timestamp at time zone '${NY}')`;
+  await sb(`update tasks set due_date='${D}', due_datetime=${ts} where id='${t.id}' and completed_at is null`);
+}
+async function autoPlace(list){
+  const isToday=DY.date===nyYmd(new Date());const nowM=isToday?nyMin(new Date())+10:0;let n=0,skipped=0;
+  for(const t of list){const w=dayWindow(t);if(!w){skipped++;continue}const s=freeSlot(+t.duration_minutes||15,Math.max(w[0],nowM),w[1]);
+    if(s==null){skipped++;continue}t.at_time=hhmm(s);t.tdate=DY.date;await placeTask(t,s);n++}
+  return {n,skipped};
+}
+function dayv(){
+  if(!DY.tasks&&!DY.busy&&!DY.err){loadDay()}
+  const D=DY.date||nyYmd(new Date());const today=nyYmd(new Date());
+  const label=D===today?"Today":D===addDays(today,1)?"Tomorrow":new Date(D+"T12:00:00").toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"});
+  const nav=`<div class="dnav"><button data-dy="prev" aria-label="Previous day">‹</button><h2>${esc(label)}</h2><button data-dy="today">Today</button><button data-dy="next" aria-label="Next day">›</button></div>`;
+  if(DY.err)return nav+`<p class="empty">${esc(DY.err)}</p><p><button class="dbtn" data-dy="reload">Try again</button></p>`;
+  if(!DY.tasks)return nav+`<p class="empty">Loading your day…</p>`;
+  const timed=DY.tasks.filter(t=>t.at_time&&t.tdate===D),unp=DY.tasks.filter(t=>!(t.at_time&&t.tdate===D));
+  const all=[...DY.events.map(e=>e.a),...timed.map(t=>+t.at_time.slice(0,2)*60)];
+  const H0=Math.min(7,...all.map(m=>Math.floor(m/60))),H1=Math.max(21,...DY.events.map(e=>Math.ceil(e.b/60)));const PX=56;
+  const y=m=>((m-H0*60)/60)*PX;
+  let tl=`<div class="dtl" style="height:${(H1-H0)*PX}px">`;
+  for(let h=H0;h<=H1;h++)tl+=`<div class="hr" style="top:${y(h*60)}px">${h12(h*60)}</div><div class="hl" style="top:${y(h*60)}px"></div>`;
+  for(const e of DY.events)tl+=`<div class="blk ev" style="top:${y(e.a)}px;height:${Math.max(22,y(e.b)-y(e.a)-2)}px"><b>${esc(e.t||"Busy")}</b><small>${h12(e.a)}–${h12(e.b)}</small></div>`;
+  for(const t of timed){const m=+t.at_time.slice(0,2)*60+ +t.at_time.slice(3,5),d=+t.duration_minutes||15;
+    tl+=`<button class="blk tk" data-dsel="${esc(t.id)}" style="top:${y(m)}px;height:${Math.max(22,y(m+d)-y(m)-2)}px"><b>${t.priority==4?"P1 · ":""}${esc(t.content)}</b><small>${h12(m)} · ${d} min</small></button>`}
+  if(D===today){const n=nyMin(new Date());if(n/60>=H0&&n/60<=H1)tl+=`<div class="now" style="top:${y(n)}px"></div>`}
+  tl+=`</div>`;
+  const sel=DY.sel&&DY.tasks.find(t=>t.id===DY.sel);
+  const menu=sel?`<div class="bmenu"><b>${esc(sel.content)}</b><button class="dbtn" data-dm="-30">30 min earlier</button><button class="dbtn" data-dm="30">30 min later</button><button class="dbtn" data-dm="un">Take off the timeline</button><button class="dbtn" data-dm="tom">Move to tomorrow</button><button class="dbtn pri" data-dm="done">Done</button><button class="dbtn" data-dm="x">Close</button></div>`:"";
+  const ul=unp.length?`<div class="unp"><h3>Not placed yet (${unp.length})</h3>${unp.map(t=>`<div class="urow"><span>${t.priority==4?"<b>P1</b> ":""}${t.due_date&&t.due_date<D?"<b>Late</b> ":""}${esc(t.content)} <small class="why">${esc(t.project||"")} · ${+t.duration_minutes||15} min</small></span><button class="dbtn" data-dplace="${esc(t.id)}">Place</button></div>`).join("")}<p><button class="dbtn pri" data-dy="auto">Plan the rest for me</button></p></div>`:"";
+  return nav+(DY.busy?`<p class="why">Refreshing…</p>`:"")+menu+tl+ul+(DY.calErr?`<p class="why">Calendar not shown from:${esc(DY.calErr)}. Allow those connectors on this page to see them.</p>`:"")+`<p class="why">Your old Atlas still auto-plans each morning; changes here save to the same tasks.</p>`;
+}
+document.addEventListener("click",async e=>{
+  const n=e.target.closest("[data-dy]");if(n){const a=n.dataset.dy;const D=DY.date||nyYmd(new Date());DY.sel=null;
+    if(a==="auto"){const list=(DY.tasks||[]).filter(t=>!(t.at_time&&t.tdate===D)).sort((x,y)=>(y.priority||0)-(x.priority||0));DY.busy=true;render();try{const r=await autoPlace(list);alertLine(`Placed ${r.n}${r.skipped?`, ${r.skipped} didn't fit`:""}.`)}catch(_){alertLine("Couldn't save the plan.")}DY.busy=false;loadDay();return}
+    DY.date=a==="prev"?addDays(D,-1):a==="next"?addDays(D,1):a==="today"?nyYmd(new Date()):D;DY.tasks=null;DY.calErr="";DY.err="";loadDay();return}
+  const s=e.target.closest("[data-dsel]");if(s){DY.sel=DY.sel===s.dataset.dsel?null:s.dataset.dsel;render();return}
+  const pl=e.target.closest("[data-dplace]");if(pl){const t=(DY.tasks||[]).find(x=>x.id===pl.dataset.dplace);if(!t)return;const r=await autoPlace([t]);if(!r.n)alertLine("No free slot left in its window today.");loadDay();return}
+  const m=e.target.closest("[data-dm]");if(m){const t=(DY.tasks||[]).find(x=>x.id===DY.sel);const a=m.dataset.dm;if(!t||a==="x"){DY.sel=null;render();return}
+    try{if(a==="done")await sb(`update tasks set completed_at=now() where id='${t.id}' and completed_at is null and recur is null`);
+      else if(a==="un")await placeTask(t,null);
+      else if(a==="tom")await sb(`update tasks set due_date='${addDays(DY.date,1)}', due_datetime=null where id='${t.id}'`);
+      else{const cur=+t.at_time.slice(0,2)*60+ +t.at_time.slice(3,5);await placeTask(t,Math.max(0,Math.min(23*60+45,cur+ +a)))}}
+    catch(_){alertLine("Couldn't save that change.")}
+    DY.sel=null;loadDay();return}
+});
 
 document.addEventListener("click",e=>{
   const zn=e.target.closest("[data-zone]");if(zn){S.filter=zn.dataset.zone;location.hash="needs";return}
