@@ -62,6 +62,11 @@ summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .note{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .thread{margin:6px 0;display:grid;gap:4px}.rep{margin:0;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--chip)}.rep.ra{border-left:3px solid var(--green)}.rep b{margin-right:4px}
 .nmic{min-width:44px;background:var(--chip);color:var(--ink)}.nmic[data-on="1"]{background:var(--coral);color:#fff}
+.food{width:auto;padding:0 14px;font:700 15px Inter,sans-serif}
+.foodbox{margin-top:10px;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;color:#fff;font-size:15px}
+.foodbox ul{margin:6px 0;padding-left:18px}.foodbox .fbtn{display:flex;gap:8px;margin-top:8px}
+.foodbox button{min-height:44px;border-radius:10px;border:0;padding:0 14px;font:700 15px Inter,sans-serif}
+.foodbox .fy{background:var(--lime);color:var(--green)}.foodbox .fn{background:rgba(255,255,255,.18);color:#fff}
 .noteform{display:none;gap:8px;margin-top:8px}.noteform.on{display:flex}
 .noteform input{flex:1;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 .state{font-size:14px;font-weight:600;color:var(--green)}
@@ -133,9 +138,11 @@ ol.top3{padding-left:22px;margin:0 0 18px}ol.top3 li{margin-bottom:8px;font-size
     <div class="row">
       <button type="button" class="mic" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <label class="mic" id="camL" hidden aria-label="Add photos" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="cam" accept="image/*" multiple hidden></label>
+      <button type="button" class="mic food" id="foodBtn" hidden aria-label="Log food now">Food</button>
       <button type="submit" class="go" id="go">Drop it in</button>
     </div>
     <div class="thumbs" id="thumbs"></div>
+    <div class="foodbox" id="foodBox" hidden></div>
     <div class="recent" id="recent"></div>
   </form>
 </div></header>
@@ -353,6 +360,60 @@ async function tap(id,status,note){
 }
 function alertLine(t){$("meter").textContent=t}
 
+
+/* ---- Food: log straight into the old app's food_entries (same table its FUEL tab and widgets read) ---- */
+const F={foods:null,items:null,busy:false};
+const NYDATE=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+const sqlStr=v=>v==null||v===""?"null":"'"+String(v).replace(/'/g,"''").slice(0,200)+"'";
+const sqlNum=v=>{const n=Number(v);return Number.isFinite(n)?String(Math.round(n*100)/100):"null"};
+const sb=q=>S.sb.callTool("Supabase","execute_sql",{project_id:"vryynkddxypfsxythtfi",query:q});
+function foodShow(html){const b=$("foodBox");b.hidden=!html;b.innerHTML=html||""}
+async function foodEstimate(){
+  if(F.busy||!S.sample||!S.sb)return;const text=$("dumpText").value.trim();
+  if(!text&&!S.pics.length){foodShow(`<p>Type, say or snap what you ate, then tap Food.</p>`);return}
+  F.busy=true;foodShow(`<p>Working out the numbers…</p>`);
+  try{
+    if(!F.foods)F.foods=sqlRows(await sb("select id,name,brand,serving_size,serving_unit,kcal,protein_g,carbs_g,fat_g from foods order by name limit 300"));
+    const saved=F.foods.map(f=>`${f.id}|${f.name}${f.brand?" ("+f.brand+")":""}|${f.serving_size??""} ${f.serving_unit??""}|${f.kcal} kcal ${f.protein_g}P ${f.carbs_g}C ${f.fat_g}F`).join("\n");
+    const prompt=`You log food for Jacob. From his note${S.pics.length?" and the photo(s)":""}, list what he ate.
+Rules: prefer his SAVED FOODS (use its food_id and scale its numbers by servings, source "saved"). A nutrition label in a photo: read it, source "label". A chain restaurant item: source "restaurant". Otherwise estimate typical portions, source "estimate". "Huel" means the saved Huel Black shake. Numbers per item as eaten. If he states a time, put it in eaten_local as HH:MM 24h, else null. If this is not food at all, return {"items":[]}.
+Return ONLY JSON: {"items":[{"item":"","qty":1,"unit":"serving","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"sugar_alcohol_g":null,"source":"estimate","food_id":null,"eaten_local":null}]}
+SAVED FOODS (id|name|serving|per serving):
+${saved}
+HIS NOTE: ${text||"(photo only)"}`;
+    const opts={modelTier:"default"};
+    if(S.pics.length&&S.sampleImages)opts.images=S.pics.map(p=>p.blob);
+    const out=await S.sample.json(prompt,opts);
+    const items=(out&&Array.isArray(out.items)?out.items:[]).filter(i=>i&&i.item&&Number.isFinite(Number(i.kcal))).slice(0,12)
+      .map(i=>({...i,source:["label","restaurant","saved","estimate"].includes(i.source)?i.source:"estimate",food_id:F.foods.some(f=>f.id===i.food_id)?i.food_id:null}));
+    if(!items.length){foodShow(`<p>That doesn't look like food. Use Drop it in instead.</p><div class="fbtn"><button type="button" class="fn" data-food="cancel">OK</button></div>`);return}
+    F.items=items;const t=k=>Math.round(items.reduce((a,i)=>a+(+i[k]||0),0));
+    foodShow(`<p><b>${t("kcal")} kcal · ${t("protein_g")}g protein</b></p><ul>${items.map(i=>`<li>${esc(i.item)}${i.qty?` · ${esc(i.qty)} ${esc(i.unit||"")}`:""} · ${Math.round(+i.kcal)} kcal, ${Math.round(+i.protein_g||0)}P</li>`).join("")}</ul><div class="fbtn"><button type="button" class="fy" data-food="log">Log it</button><button type="button" class="fn" data-food="cancel">Cancel</button></div>`);
+  }catch(e){foodShow(`<p>${e&&e.code==="rate_limited"?"Too many tries, wait a minute.":"Couldn't work it out. Use Drop it in and Atlas will log it on the next sort."}</p><div class="fbtn"><button type="button" class="fn" data-food="cancel">OK</button></div>`)}
+  finally{F.busy=false}
+}
+async function foodLog(){
+  if(!F.items||F.busy)return;F.busy=true;const d=NYDATE();
+  try{
+    // same duplicate rule as the old app: same item name logged in the last 15 minutes is skipped
+    const recent=sqlRows(await sb(`select lower(item) item from food_entries where local_date='${d}' and eaten_at > now()-interval '15 minutes'`)).map(r=>r.item);
+    const rows=F.items.filter(i=>!recent.includes(String(i.item).toLowerCase()));
+    if(rows.length){
+      const vals=rows.map(i=>{const t=/^\d{1,2}:\d{2}$/.test(i.eaten_local||"")?`(('${d} ${i.eaten_local}')::timestamp at time zone 'America/New_York')`:"now()";
+        return `('${d}',${t},${sqlStr(i.item)},${sqlNum(i.qty)},${sqlStr(i.unit)},${sqlNum(i.kcal)},${sqlNum(i.protein_g||0)},${sqlNum(i.carbs_g||0)},${sqlNum(i.fat_g||0)},${sqlNum(i.sugar_alcohol_g)},${sqlStr(i.source)},${i.food_id?sqlStr(i.food_id)+"::uuid":"null"})`}).join(",");
+      await sb(`insert into food_entries (local_date,eaten_at,item,qty,unit,kcal,protein_g,carbs_g,fat_g,sugar_alcohol_g,source,food_id) values ${vals}`);
+    }
+    const tot=sqlRows(await sb(`select round(coalesce(sum(kcal),0)) kcal, round(coalesce(sum(protein_g),0)) p from food_entries where local_date='${d}'`))[0]||{};
+    const note=$("dumpText").value.trim();
+    if(S.db)S.db.collection("dumps").add({text:note||"(food photo)",at:new Date().toISOString(),status:"sorted",area:"personal",result:`Logged food: ${rows.map(i=>i.item).join(", ")||"already logged"}`}).catch(()=>{});
+    $("dumpText").value="";S.pics=[];drawPics();try{localStorage.removeItem("atlasDraft")}catch(_){}
+    const skipped=F.items.length-rows.length;F.items=null;foodShow(`<p><b>Logged.</b> Today so far: ${esc(tot.kcal??"?")} kcal · ${esc(tot.p??"?")}g protein.${skipped?` (Skipped ${skipped} already logged in the last 15 min.)`:""}</p>`);
+    setTimeout(()=>{if(!F.items)foodShow("")},8000);
+  }catch(e){foodShow(`<p>Couldn't save to your food log. Nothing was logged; try again.</p><div class="fbtn"><button type="button" class="fn" data-food="cancel">OK</button></div>`)}
+  finally{F.busy=false}
+}
+document.addEventListener("click",e=>{const f=e.target.closest("[data-food]");if(!f)return;if(f.dataset.food==="log")foodLog();else{F.items=null;foodShow("")}});
+
 document.addEventListener("click",e=>{
   const zn=e.target.closest("[data-zone]");if(zn){S.filter=zn.dataset.zone;location.hash="needs";return}
   const f=e.target.closest("[data-f]");if(f){S.filter=f.dataset.f;render();return}
@@ -418,6 +479,8 @@ document.addEventListener("click",async e=>{
   claude.use("mcp").then(m=>{S.sb=m;if(view()==="tasks"){T.rows=null;T.err=""}render()});
   claude.use("assets").then(a=>{S.assets=a;if(a){const l=$("camL");l.hidden=false;l.style.display=""}});
   claude.use("tts").then(t=>{S.tts=t;render()});
+  claude.use("sample").then(async sm=>{S.sample=sm;if(!sm)return;try{S.sampleImages=!!(await sm.limits()).images}catch(_){}
+    claude.use("mcp").then(m=>{if(m){const b=$("foodBtn");b.hidden=false;b.addEventListener("click",foodEstimate)}})});
   const d=await claude.use("dictation");
   if(d){const m=$("mic");m.hidden=false;let on=false;S.dict=d;render();
     d.onFinal(({text})=>{const ta=S.dictTarget&&document.body.contains(S.dictTarget)?S.dictTarget:$("dumpText");ta.value=(ta.value?ta.value.trimEnd()+" ":"")+text});
