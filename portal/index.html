@@ -60,6 +60,8 @@ summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .ok{background:var(--green);color:#fff}
 .skip{background:var(--chip);color:var(--ink)}
 .note{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.thread{margin:6px 0;display:grid;gap:4px}.rep{margin:0;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--chip)}.rep.ra{border-left:3px solid var(--green)}.rep b{margin-right:4px}
+.nmic{min-width:44px;background:var(--chip);color:var(--ink)}.nmic[data-on="1"]{background:var(--coral);color:#fff}
 .noteform{display:none;gap:8px;margin-top:8px}.noteform.on{display:flex}
 .noteform input{flex:1;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 .state{font-size:14px;font-weight:600;color:var(--green)}
@@ -298,7 +300,7 @@ function needs(){
 const ASK={draft:"OK to send?",decide:"Yes or no?",fyi:"Just so you know. Approve to clear.",idea:"Worth doing?"};
 function card(c){
   const d=c.draft;const tapped=c.status!=="open";
-  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",note:"Note sent. Atlas will redo it."}[c.status]||"";
+  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",note:"Reply sent. Atlas picks it up on the next run."}[c.status]||"";
   return `<article class="card">
   <div class="area">${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
   <h3>${esc(c.title)}</h3>
@@ -309,9 +311,10 @@ function card(c){
   ${d&&d.text?`<p class="why">${d.to?"To "+esc(d.to):""}${d.where?" · saved in "+esc(d.where==="outlook"?"Outlook":"Gmail"):""}</p>${d.subject?`<p><b>${esc(d.subject)}</b></p>`:""}<div class="draft">${esc(d.text)}</div>`:""}
   ${c.link&&/^https:\/\//.test(c.link)?`<p><a href="${esc(c.link)}" target="_blank" rel="noopener">Open</a></p>`:""}
   </details>`:""}
+  ${(c.replies||[]).length?`<div class="thread">${c.replies.slice(-3).map(r=>`<p class="rep ${r.by==="atlas"?"ra":"rj"}"><b>${r.by==="atlas"?"Atlas":"You"}</b> ${esc(r.text)}</p>`).join("")}</div>`:""}
   ${tapped?`<p class="state">${state}</p><div class="acts"><button class="skip" data-a="undo" data-id="${esc(c.id)}">Undo</button></div>`:
-  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Change it</button></div>
-  <form class="noteform" data-nf="${esc(c.id)}"><input aria-label="What to change" placeholder="e.g. make it shorter, say Tuesday"><button class="ok" type="submit">Send</button></form>`}
+  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Reply</button></div>
+  <form class="noteform" data-nf="${esc(c.id)}"><input aria-label="Reply to Atlas" placeholder="Tell Atlas what to do">${S.dict?`<button type="button" class="mic nmic" data-nmic="${esc(c.id)}" aria-label="Speak your reply">🎤</button>`:""}<button class="ok" type="submit">Send</button></form>`}
 </article>`;
 }
 function today(){
@@ -343,7 +346,9 @@ function logv(){
 
 async function tap(id,status,note){
   const c=S.cards.find(x=>x.id===id);if(!c||!S.db)return;
-  const patch=status==="undo"?{status:"open",note:""}:{status,tapped:new Date().toISOString(),...(note?{note}:{})};
+  const reps=c.replies||[];let patch;
+  if(status==="undo"){patch={status:"open",note:""};if(c.status==="note"&&reps.length&&reps[reps.length-1].by==="jacob")patch.replies=reps.slice(0,-1)}
+  else{patch={status,tapped:new Date().toISOString()};if(note){patch.note=note;patch.replies=[...reps,{at:patch.tapped,by:"jacob",text:note}].slice(-20)}}
   try{await S.db.doc("cards/"+id).update(patch)}catch(e){alertLine("Couldn't save that tap. Try again.")}
 }
 function alertLine(t){$("meter").textContent=t}
@@ -354,6 +359,7 @@ document.addEventListener("click",e=>{
   const tf=e.target.closest("[data-tf]");if(tf){T.filter=tf.dataset.tf;render();return}
   const rl=e.target.closest("[data-t=reload]");if(rl){T.err="";loadTasks();return}
   const dn=e.target.closest("[data-done]");if(dn){completeTask(dn.dataset.done);return}
+  const nm=e.target.closest("[data-nmic]");if(nm&&S.dict){S.dictTarget=document.querySelector(`[data-nf="${CSS.escape(nm.dataset.nmic)}"] input`);if(S.dictOn){S.dict.stop().catch(()=>{})}else{S.dict.start().catch(()=>{})}return}
   const b=e.target.closest("[data-a]");if(!b)return;
   const id=b.dataset.id,a=b.dataset.a;
   if(a==="noteopen"){S.openNote=S.openNote===id?null:id;render();return}
@@ -413,10 +419,10 @@ document.addEventListener("click",async e=>{
   claude.use("assets").then(a=>{S.assets=a;if(a){const l=$("camL");l.hidden=false;l.style.display=""}});
   claude.use("tts").then(t=>{S.tts=t;render()});
   const d=await claude.use("dictation");
-  if(d){const m=$("mic");m.hidden=false;let on=false;
-    d.onFinal(({text})=>{const ta=$("dumpText");ta.value=(ta.value?ta.value.trimEnd()+" ":"")+text});
-    d.onState(({state})=>{on=state==="listening";m.dataset.on=on?"1":"0"});
-    m.addEventListener("click",()=>{if(on){d.stop().catch(()=>{});return}d.start().catch(e=>{if(e&&e.code==="not_granted")m.hidden=true})});
+  if(d){const m=$("mic");m.hidden=false;let on=false;S.dict=d;render();
+    d.onFinal(({text})=>{const ta=S.dictTarget&&document.body.contains(S.dictTarget)?S.dictTarget:$("dumpText");ta.value=(ta.value?ta.value.trimEnd()+" ":"")+text});
+    d.onState(({state})=>{on=state==="listening";S.dictOn=on;m.dataset.on=on?"1":"0";document.querySelectorAll(".nmic").forEach(x=>x.dataset.on=on?"1":"0");if(!on)S.dictTarget=null});
+    m.addEventListener("click",()=>{S.dictTarget=null;if(on){d.stop().catch(()=>{});return}d.start().catch(e=>{if(e&&e.code==="not_granted")m.hidden=true})});
   }
 })();
 }
