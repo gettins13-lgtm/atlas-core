@@ -15,6 +15,7 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
    For each (max 8): pick the area, draft a reply in Jacob's voice (short, direct, friendly, no filler, signs off "Jacob"), save it as a draft in the same mailbox, and write a `draft` card (simple-card rule in CLAUDE.md): title "Reply to <first name>, drafted", ask "Send this reply?", why = what they want in a few words, body = any detail, `draft.where` = gmail|outlook, `link` if the connector gives one.
    Thanks/OK-only mail: no card. Something Jacob must do but not reply to: create a task instead of a card.
 5. **Calendar next 36 h** (Outlook + Google 16): a meeting with no prep and an attachment/agenda → `fyi` card with the 3-line prep. Conflicts or a task inside an away window → `decide` card.
+5b. **Auto check-off**: run the `closeout` skill (tasks and draft cards he has already done, from sent-mail evidence).
 6. Open cards older than 3 days with no tap: drop FYIs, keep the rest. Cap ~12 open.
 7. Prepend `runs/log` item: `{at, job:"sweep", note:"2 applied, 3 drafts, 1 fyi", ok:true}`.
 8. Final reply per `rules/notify.md` (usually `Nothing new.`).
