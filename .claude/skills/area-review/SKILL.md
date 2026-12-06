@@ -11,4 +11,5 @@ description: Nightly review where each area agent updates its own knowledge and 
 4. For each answer: write `areas/{slug}` (`knowledge`, `open`, `late`, `updated`) and write its proposed cards (skip any that duplicate an open card).
 4a. Run the `dream` skill (memory clean-up), then the `focus` skill (status nightly; keep-alive on Sundays; the quarter card when due). On the 1st of the month also run `tune`.
 4b. On Sundays (New York), after the areas are written, run the `weekly-review` skill.
+4c. Every night run `clarity` (vague task titles). On Sundays and Wednesdays also run `lookahead` (next 14 days).
 5. Prepend `runs/log` item `{at, job:"review", note:"5 areas, 7 cards", ok:true}`. Trim each area `log` to the last 60 entries.

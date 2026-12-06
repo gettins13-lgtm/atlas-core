@@ -33,3 +33,14 @@ Change a line to OFF only after Jacob OKs switching the old job off.
 | Health coach (API, Sonnet) | ON | fuel writes the brief line + weekly trend only |
 | Renewals list | ON (empty) | money skips bills with an open "renew" task |
 | 4 watch jobs (API trial copies) | ON | watches (deals) off until Jacob OKs the card |
+| Prep brief push before meetings (API) | ON | prep skill: morning + 12:40 sweeps, briefs in today/brief.prep |
+| Foresight 14-day look-ahead (API) | ON | lookahead skill: nightly review Sun + Wed |
+| Clarity: nightly task retitles (API) | ON | clarity skill: every nightly review |
+| Inbound asks from mail (API, every 15 min) | ON | sweep step 4 (3x a day) |
+| Owed replies + chase drafts + promises (API) | ON | chasers (morning sweep) |
+| Deep reap + reaper (API, nightly) | ON | closeout (every sweep) |
+| Area agents + lab idea scores (API, daily) | ON | area-review nightly + idea-check in sort |
+| Learn v1/v2 profile (API, daily) | ON | dream + area knowledge (nightly review) |
+| Weekly review (API, Sun) | ON | weekly-review (Sun nightly review) |
+| Morning brief narration (API, on open) | ON | brief skill writes today/brief |
+| Adoption coach line in push (API) | ON (features.coach) | none: drop, Core has no equivalent need |
