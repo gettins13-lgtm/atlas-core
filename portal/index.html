@@ -142,6 +142,10 @@ body[data-v=map] .wrap{max-width:1180px}
 .out{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--mute);text-decoration:none;font-size:13px}.out b{display:block;font:700 22px "Inter Tight",sans-serif;color:var(--ink)}.out.hot b{color:var(--coral)}
 .agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .runs{list-style:none;margin:0;padding:0}.runs li{display:grid;grid-template-columns:1fr auto;gap:0 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}.runs span{color:var(--mute);font-size:13px}.runs small{grid-column:1/-1;color:var(--mute);font-size:12px}
+body[data-v=brain] .wrap{max-width:1180px}
+.g3w{position:relative;padding-bottom:20px}#g3{width:100%;display:block;background:var(--chip);border-radius:14px;touch-action:none;cursor:grab}
+.g3k{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:13px;color:var(--mute)}.g3k i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.g3h{margin:4px 0 8px}.g3i{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}.g3i .draft{font-size:14px;margin-top:4px;color:var(--mute)}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .col{background:var(--chip);border-radius:12px;padding:12px}
 .col h3{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between}
@@ -183,6 +187,7 @@ body[data-v=map] .wrap{max-width:1180px}
 </div></header>
 <nav><div class="wrap" id="tabs">
   <a href="#map" data-v="map">System</a>
+  <a href="#brain" data-v="brain">3D</a>
   <a href="#home" data-v="home">Board</a>
   <a href="#day" data-v="day">Day</a>
   <a href="#needs" data-v="needs">Needs you<b id="badge" hidden></b></a>
@@ -200,7 +205,7 @@ const S={assets:null,pics:[],sb:null,cards:[],dumps:[],brief:null,areas:{},log:[
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
-const view=()=>{const h=location.hash.slice(1);return["map","home","needs","tasks","day","today","areas","log"].includes(h)?h:"map"};
+const view=()=>{const h=location.hash.slice(1);return["map","brain","home","needs","tasks","day","today","areas","log"].includes(h)?h:"map"};
 const OPEN=["open","note","approved","skipped"];
 const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
 const areaOf=p=>PROJ[p]||(p?"clients":"personal");
@@ -247,6 +252,7 @@ function render(){
   $("recent").innerHTML=S.dumps.slice(0,4).map(d=>`<div>${d.photos&&d.photos.length?"[photo] ":""}${esc(d.text.slice(0,70))}${d.text.length>70?"…":""} <span>· ${d.status==="new"?"waiting to be sorted":d.status==="error"?"couldn't sort":esc(d.result||("sorted to "+(AN[d.area]||d.area||"")))}</span></div>`).join("");
   const el=$("view");
   if(!S.ready){el.innerHTML=`<p class="empty">${S.stale?"Can't reach Atlas right now. Your dumps will still save when it reconnects.":"Loading…"}</p>`;return}
+  if(v==="brain"){brainv(el);return}
   if(v==="map")el.innerHTML=mapv();
   else if(v==="home")el.innerHTML=boardv();
   else if(v==="needs")el.innerHTML=needs();
@@ -364,6 +370,85 @@ function mapv(){
   return `<div class="map">${intake}${router}<section class="mst"><div class="mh"><span class="step">2</span><h3>Your areas</h3><span class="why">dots = how much each area can do alone</span></div><div class="segs">${segs}</div></section>${out}${agents}</div>`;
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-seg]");if(!g)return;T.filter=g.dataset.seg;location.hash="tasks"});
+
+/* 3D view: the whole system as a rotatable graph. Atlas in the middle, the intake and the agents around it, six areas, and what sits in each (tasks, cards, knowledge, dumps). Drag to turn, scroll to zoom, tap a dot for detail. Plain canvas, no libraries. */
+const G={sig:"",nodes:[],links:[],yaw:0.6,pitch:-0.35,zoom:1,auto:true,drag:null,sel:null,raf:0,cv:null};
+const ACOL={stores:"#d9822b",brand:"#c2417a",zzx:"#2b7bd9",clients:"#7a5cd6",drift:"#d64545",personal:"#2f9e6a"};
+function brainData(){
+  const td=TODAY();const live=T.rows?T.rows.filter(r=>!T.done.has(r.id)):[];
+  const N=[],L=[];const add=(id,label,kind,o={})=>{N.push(Object.assign({id,label,kind},o));return id};const link=(a,b,w=1)=>L.push([a,b,w]);
+  add("atlas","Atlas","core",{r:16,col:"#00463c",info:"The brain. Everything you drop in is routed from here."});
+  const app=(MI.rows||[]).filter(r=>r.status==="new"),pd=S.dumps.filter(d=>d.status==="new");
+  add("inbox",`Waiting to be filtered (${app.length+pd.length})`,"hub",{r:11,col:"#ff6f59",info:"Dumps from the Atlas app chat and the portal, waiting for the next sort run."});link("inbox","atlas",2);
+  [...app.map(r=>({t:r.text,at:r.at,src:"app"})),...pd.map(d=>({t:d.text,at:d.at,src:"portal"}))].slice(0,12).forEach((d,i)=>{link(add("dump"+i,String(d.t).slice(0,60),"item",{r:4,col:"#ff6f59",info:`${d.src==="app"?"From the Atlas app":"From the portal"} · ${ago(d.at)}\n${d.t}`}),"inbox")});
+  const needs=S.cards.filter(c=>c.status==="open");
+  add("needs",`Needs you (${needs.length})`,"hub",{r:11,col:"#e0a800",info:"Cards waiting for your tap."});link("needs","atlas",2);
+  const runs=[["sort","Sort dumps","Files every dump into the right area. 9:10, 1:10, 3:10, 7:10."],["sweep","Sweep","Mail, calendar, follow-ups, money, meetings, content. 7:40, 12:40, 5:40."],["wrap","Evening wrap","Done, slipped, food, tomorrow. 8:40 pm."],["review","Nightly review","Each area agent updates what it knows. 10:10 pm, weekly review Sundays."]];
+  runs.forEach(([j,n,i])=>{const l=lastJob(j);add("run_"+j,n,"agent",{r:7,col:"#5b6b66",info:i+(l?`\nLast run ${ago(l.at)}${l.note?": "+l.note:""}`:"\nNot run yet.")});link("run_"+j,"atlas",1.5)});
+  link("run_sort","inbox",1);
+  for(const [k,n] of AREAS){const a=S.areas[k]||{};const col=ACOL[k];
+    const mine=live.filter(r=>areaOf(r.project)===k);const late=mine.filter(r=>r.due_date&&r.due_date<td).length;
+    const cards=needs.filter(c=>c.area===k);
+    add(k,n,"area",{r:12,col,info:`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you${a.updated?"\nAgent updated "+ago(a.updated):""}`});link(k,"atlas",3);link(k,"run_sort",0.4);link(k,"run_review",0.4);
+    mine.slice(0,10).forEach((r,i)=>link(add(`${k}_t${i}`,r.content,"item",{r:r.priority==4?5:3.5,col,info:`Task · ${r.project||""}${r.due_date?" · due "+r.due_date:""}${r.due_date&&r.due_date<td?" (late)":""}${r.priority==4?" · P1":""}\n${r.content}`}),k));
+    cards.forEach((c,i)=>{const id=add(`${k}_c${i}`,c.title,"card",{r:5.5,col:"#e0a800",info:`Card · ${c.ask||""}\n${c.title}${c.why?"\n"+c.why:""}`});link(id,k);link(id,"needs",0.5)});
+    String(a.knowledge||"").split("\n").map(x=>x.replace(/^[-*\s]+/,"").trim()).filter(Boolean).slice(0,8).forEach((t,i)=>link(add(`${k}_k${i}`,t.slice(0,60),"know",{r:2.5,col,info:"Atlas knows\n"+t}),k,0.8));
+    if(a.numbers&&a.numbers.rev7!=null)link(add(k+"_num",`$${Math.round(+a.numbers.rev7||0).toLocaleString()} this week`,"item",{r:5,col,info:`Store numbers · ${ago(a.numbers.at)}\n$${Math.round(+a.numbers.rev7||0)} this week, ${a.numbers.orders7??0} orders, MTD $${Math.round(+a.numbers.mtd||0)} of $${Math.round(+a.numbers.target||0)}`}),k);
+  }
+  const sw={stores:["sweep","review"],brand:["sweep","review"],zzx:["sweep"],clients:["sweep"],drift:["sweep"],personal:["sweep","wrap"]};
+  for(const [k,js] of Object.entries(sw))js.forEach(j=>link("run_"+j,k,0.3));
+  return {N,L};
+}
+function brainLayout(N,L){
+  const idx=Object.fromEntries(N.map((n,i)=>[n.id,i]));const ar=AREAS.map(a=>a[0]);
+  N.forEach(n=>{let base=[0,0,0];
+    if(n.kind==="area"){const i=ar.indexOf(n.id),t=i/ar.length*Math.PI*2;base=[Math.cos(t)*230,(i%2?40:-40),Math.sin(t)*230]}
+    else if(n.id==="inbox")base=[0,-200,0];else if(n.id==="needs")base=[0,200,0];
+    else if(n.kind==="agent")base=[(Math.random()-.5)*120,(Math.random()-.5)*120,(Math.random()-.5)*120];
+    n.p=[base[0]+(Math.random()-.5)*60,base[1]+(Math.random()-.5)*60,base[2]+(Math.random()-.5)*60];n.v=[0,0,0];
+    if(n.id==="atlas")n.p=[0,0,0]});
+  const E=L.map(([a,b,w])=>[idx[a],idx[b],w]).filter(e=>e[0]!=null&&e[1]!=null);
+  for(let it=0;it<260;it++){const k=1-it/300;
+    for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i].p,b=N[j].p;let dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2];let d2=dx*dx+dy*dy+dz*dz+1;const f=Math.min(40,1800/d2)*k;const d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;
+      N[i].v[0]+=dx*f;N[i].v[1]+=dy*f;N[i].v[2]+=dz*f;N[j].v[0]-=dx*f;N[j].v[1]-=dy*f;N[j].v[2]-=dz*f}
+    for(const [i,j,w] of E){const a=N[i],b=N[j];const rest=(a.kind==="area"||b.kind==="area")&&(a.id==="atlas"||b.id==="atlas")?230:a.kind==="item"||b.kind==="item"||a.kind==="know"||b.kind==="know"||a.kind==="card"||b.kind==="card"?55:150;
+      let dx=b.p[0]-a.p[0],dy=b.p[1]-a.p[1],dz=b.p[2]-a.p[2];const d=Math.sqrt(dx*dx+dy*dy+dz*dz)+.01;const f=(d-rest)*0.02*Math.min(w,1.5)*k;dx/=d;dy/=d;dz/=d;
+      a.v[0]+=dx*f;a.v[1]+=dy*f;a.v[2]+=dz*f;b.v[0]-=dx*f;b.v[1]-=dy*f;b.v[2]-=dz*f}
+    for(const n of N){if(n.id==="atlas"){n.v=[0,0,0];continue}for(let c=0;c<3;c++){n.p[c]+=n.v[c];n.v[c]*=0.6}}}
+  return E;
+}
+function brainv(el){
+  if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
+  if(S.sb&&!MI.busy&&(MI.rows===null||Date.now()-MI.at>120e3))loadInbox();
+  const {N,L}=brainData();const sig=N.map(n=>n.id+n.label).join("|");
+  if(!$("g3")){el.innerHTML=`<div class="g3w"><canvas id="g3" aria-label="3D map of your system"></canvas><div class="g3k">${AREAS.map(([k,n])=>`<span><i style="background:${ACOL[k]}"></i>${esc(n)}</span>`).join("")}<span><i style="background:#ff6f59"></i>Waiting</span><span><i style="background:#e0a800"></i>Needs you</span><span><i style="background:#5b6b66"></i>Runs</span></div><p class="why g3h">Drag to turn · scroll or pinch to zoom · tap a dot</p><div class="g3i" id="g3i"><b>Tap any dot</b> to see what it is.</div></div>`;G.sig="";brainInit()}
+  if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);N.forEach(n=>{if(old[n.id])n.p=old[n.id].p});G.nodes=N;G.sig=sig}
+}
+function brainInit(){
+  const cv=$("g3");G.cv=cv;const ctx=cv.getContext("2d");
+  const size=()=>{const w=cv.clientWidth,h=Math.min(760,Math.max(420,innerHeight-260));const d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.height=h+"px";ctx.setTransform(d,0,0,d,0,0)};size();addEventListener("resize",size);
+  const proj=p=>{const cy=Math.cos(G.yaw),sy=Math.sin(G.yaw),cp=Math.cos(G.pitch),sp=Math.sin(G.pitch);let x=p[0]*cy-p[2]*sy,z=p[0]*sy+p[2]*cy;let y=p[1]*cp-z*sp;z=p[1]*sp+z*cp;const f=700/(700+z)*G.zoom;return [cv.clientWidth/2+x*f,cv.clientHeight/2+y*f,f,z]};
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light";
+  function frame(){if(!document.body.contains(cv)){cancelAnimationFrame(G.raf);return}
+    if(G.auto&&!G.drag)G.yaw+=0.0022;
+    const W=cv.clientWidth,H=cv.clientHeight;ctx.clearRect(0,0,W,H);
+    const P=G.nodes.map(n=>proj(n.p));
+    const selId=G.sel&&G.sel.id;const nb=new Set();if(selId)G.links.forEach(([i,j])=>{if(G.nodes[i].id===selId)nb.add(j);if(G.nodes[j].id===selId)nb.add(i)});
+    for(const [i,j] of G.links){const a=P[i],b=P[j];const hot=selId&&(G.nodes[i].id===selId||G.nodes[j].id===selId);ctx.strokeStyle=hot?(dark?"rgba(230,245,200,.8)":"rgba(0,70,60,.7)"):(dark?"rgba(160,190,180,.14)":"rgba(16,32,28,.12)");ctx.lineWidth=hot?1.6:1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+    const order=G.nodes.map((n,i)=>i).sort((a,b)=>P[b][3]-P[a][3]);
+    for(const i of order){const n=G.nodes[i],p=P[i];const r=Math.max(1.5,n.r*p[2]);const dim=selId&&n.id!==selId&&!nb.has(i);
+      ctx.globalAlpha=dim?0.25:Math.max(.35,Math.min(1,p[2]*1.1));ctx.fillStyle=n.col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();
+      if(n.id===selId){ctx.strokeStyle=dark?"#fff":"#10201c";ctx.lineWidth=2;ctx.stroke()}
+      if(["core","hub","area","agent"].includes(n.kind)||n.id===selId||(selId&&nb.has(i))){ctx.globalAlpha=dim?0.3:1;ctx.fillStyle=dark?"#e8f1ee":"#10201c";ctx.font=`${n.kind==="area"||n.kind==="core"?"700 13px":"500 11px"} Inter,sans-serif`;ctx.fillText(n.label.length>34?n.label.slice(0,33)+"…":n.label,p[0]+r+4,p[1]+4)}}
+    ctx.globalAlpha=1;G.P=P;G.raf=requestAnimationFrame(frame)}
+  cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(frame);
+  const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  cv.addEventListener("pointerdown",e=>{G.drag={x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener("pointermove",e=>{if(!G.drag)return;const dx=e.clientX-G.drag.x,dy=e.clientY-G.drag.y;G.drag.moved+=Math.abs(dx)+Math.abs(dy);G.yaw+=dx*0.006;G.pitch=Math.max(-1.4,Math.min(1.4,G.pitch+dy*0.006));G.drag.x=e.clientX;G.drag.y=e.clientY;if(G.drag.moved>6)G.auto=false});
+  cv.addEventListener("pointerup",e=>{const d=G.drag;G.drag=null;if(d&&d.moved<6){const [x,y]=pt(e);let best=-1,bd=1e9;(G.P||[]).forEach((p,i)=>{const r=Math.max(6,G.nodes[i].r*p[2]+4);const dd=(p[0]-x)**2+(p[1]-y)**2;if(dd<r*r&&dd<bd){bd=dd;best=i}});
+    G.sel=best>=0?G.nodes[best]:null;const box=$("g3i");if(box)box.innerHTML=G.sel?`<b>${esc(G.sel.label)}</b><div class="draft">${esc(G.sel.info||"")}</div>`:"<b>Tap any dot</b> to see what it is.";if(G.sel)G.auto=false}});
+  cv.addEventListener("wheel",e=>{e.preventDefault();G.zoom=Math.max(.35,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)))},{passive:false});
+}
 function boardv(){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
   if(H.rows===null&&!H.busy&&S.sb)loadNotes();
