@@ -10,7 +10,8 @@
 | Core: sweep | 7:40, 12:40, 17:40 | pre-check (project notes, taps, new dumps, task-log posts, new mail in 5 h) exits early; 7:40 always runs and writes the brief |
 | Core: evening wrap | 20:40 | wrap skill: done/slipped, food day, tomorrow; one move card |
 | Core: nightly review | 22:10 | "Run the area-review skill." (Sundays add weekly-review) |
-Inside the sweeps: morning = day-start (+ fuel line), chasers, money (Mon/Thu), brief; evening = meetings, repurpose.
+Inside the sweeps: morning = day-start (+ fuel line), chasers, money (Mon/Thu), orders, trips, family, ad-watch + daily-post (weekdays), brief; evening = meetings, repurpose, prints.
+Chore agents (2026-12-06): orders (pick list, late orders, restocks), trips (trip packet, missing bookings, pack list, receipts after), family (hockey/school mail → tasks, clashes), ad-watch (client Meta accounts, read-only, Monday summaries; map in runs/ad-accounts.md), daily-post (drafts the weekday shop + personal posts), prints (3D Prints queue, model links and settings).
 Each run starts by reading CLAUDE.md and runs/config.md. PC-only work stays in Jacob's Claude desktop scheduled tasks on Pendragon.
 
 ## Other scheduled tasks
@@ -25,6 +26,8 @@ Change a line to OFF only after Jacob OKs switching the old job off.
 | Waiting-on-reply chase tasks | ON | chasers skips threads with a `waiting` task |
 | Spinach recaps → tasks | ON | meetings logs only |
 | Package tasks | ON | day-start step 5 brief lines only |
+| Trips: away days + leave alarm | ON | trips skill makes packets, missing-booking tasks and pack lists only |
+| Post to … social habits | ON | daily-post drafts the content; approving completes that day's habit task |
 | Evening shutdown push | ON | wrap writes the portal, no push |
 | Health coach (API, Sonnet) | ON | fuel writes the brief line + weekly trend only |
 | Renewals list | ON (empty) | money skips bills with an open "renew" task |

@@ -6,6 +6,7 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
 1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note"] (limit 50).
    - approved + `apply` → do it (Supabase task insert/update, reschedule, complete; save a mail draft if it is not saved yet). Then status "done".
    - approved draft cards: the draft is already in his mailbox; mark "done" (he sends it himself).
+   - approved `apply.daily_post` cards: he posts it himself; complete `apply.task_id` and append "posted: <product/topic>" to that area `log`, then "done".
    - status "note" (his Reply): read `note` with the card's `replies` thread. It can be an answer ("yes, Tuesday"), a change ("make it shorter"), a question ("what did he ask?"), or a different action ("just make it a task for Monday", "forward this to Kyle"). Do what it asks within the hard rules (never send/post/pay/delete: a different outbound action becomes a new draft; public-facing still shows full content). Then append ONE reply `{at, by:"atlas", text}` to `replies` saying in a few plain words what you did or the answer ("Moved it to Monday as a task."), clear `note`, and set status "done" if nothing is left for him, else "open" with title/ask updated.
    - skipped → status "done" and add one line to that area's knowledge if it teaches a preference ("skips FYI cards about X").
 2. **Project notes**: `select * from core_handoff where direction='to_atlas' and status='new' order by at limit 30`. For each: `need` → a card in its area (kind `decide`, or `draft` if `public`; public cards show the FULL body exactly as it would go out); `deliverable` → append to the area `log` and, if it needs a home, file a task; `status` → append to the area `log` only. Then set status 'seen'. When an approved card or a sorted dump produces something a project should pick up (an approved video idea, a brief, an answer), insert a `to_project` row for that project (match by area; ask in a `decide` card if unsure which project).
@@ -19,5 +20,5 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
 6. Open cards older than 3 days with no tap: drop FYIs, keep the rest. Cap ~12 open.
 7. Prepend `runs/log` item: `{at, job:"sweep", note:"2 applied, 3 drafts, 1 fyi", ok:true}`.
 8. Final reply per `rules/notify.md` (usually `Nothing new.`).
-Morning run only (first run of the day, before 10:00 New York): run `day-start` and `chasers` first (and `money` on Mondays and Thursdays), then finish with the `brief` skill (feed it their lines).
-Evening run (17:40): also run `meetings` and `repurpose`.
+Morning run only (first run of the day, before 10:00 New York): run `day-start` and `chasers` first (and `money` on Mondays and Thursdays), then the chore agents `orders`, `trips`, `family`, and on weekdays `ad-watch` and `daily-post` (each skips itself when it has nothing to do), then finish with the `brief` skill (feed it their lines).
+Evening run (17:40): also run `meetings`, `repurpose` and `prints`.
