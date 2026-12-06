@@ -9,5 +9,6 @@ description: Nightly review where each area agent updates its own knowledge and 
 2b. Any `Handoff:` line in an area's `log` since the last review is a task Jacob handed to that area's agent: the agent works it (within `rules/autonomy.md`) and proposes the card or result; mark it handled in the log.
 3. Each agent also does hygiene on its own memory: fold new `log` facts into `knowledge`, drop lines older than 60 days that no longer matter, flag contradictions (two lines that disagree: keep the newer, note it in `log`), and flag orphans (people or threads in knowledge with no task, mail or mention in 30 days: remove). It may propose an autonomy promotion per `rules/autonomy.md`.
 4. For each answer: write `areas/{slug}` (`knowledge`, `open`, `late`, `updated`) and write its proposed cards (skip any that duplicate an open card).
+4a. Run the `dream` skill (memory clean-up), then the `focus` skill (status nightly; keep-alive on Sundays; the quarter card when due). On the 1st of the month also run `tune`.
 4b. On Sundays (New York), after the areas are written, run the `weekly-review` skill.
 5. Prepend `runs/log` item `{at, job:"review", note:"5 areas, 7 cards", ok:true}`. Trim each area `log` to the last 60 entries.
