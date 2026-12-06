@@ -13,6 +13,7 @@ Runs once a week (skip if `runs/log` has a `weekly` item in the last 6 days). Ch
    - Stores: `areas/stores.numbers` (week revenue, orders, pace vs month target).
    - Brand: task-log lines for YouTube/Discord this week, repurpose cards.
    - Next 7 days of calendar (Outlook + Google 16): travel, events, big meetings.
+1b. **Results:** run the `results` skill step 2 (check rows that are due; lessons). **Focus:** each area line starts with its level and colour ("Main quest, green: ...").
 2. **Write** portal doc `week/review` `{week: <Monday date>, wins:[...], slipped:[...], areas:{slug: one line}, money: line, health:[3 lines], next:[3 items], at}`. Wins and slipped max 5 each, plain words.
 3. **Next week's 3:** pick the 3 things that matter most next week (deadlines, money, clients waiting, travel prep). For each, make sure a task exists with a date (create if missing, `source='core'`).
 4. **One `fyi` card, area personal:** title "Your week in review", ask "Just so you know.", why "<N> done, <M> slipped.", `body` = the full review. Plus at most one `decide` card for the worst slip ("Drop or reschedule <thing>?") with `apply` holding the new date.
