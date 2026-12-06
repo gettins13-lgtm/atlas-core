@@ -143,9 +143,14 @@ body[data-v=map] .wrap{max-width:1180px}
 .agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .runs{list-style:none;margin:0;padding:0}.runs li{display:grid;grid-template-columns:1fr auto;gap:0 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}.runs span{color:var(--mute);font-size:13px}.runs small{grid-column:1/-1;color:var(--mute);font-size:12px}
 body[data-v=brain] .wrap{max-width:1180px}
-.g3w{position:relative;padding-bottom:20px}#g3{width:100%;display:block;background:var(--chip);border-radius:14px;touch-action:none;cursor:grab}
-.g3k{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:13px;color:var(--mute)}.g3k i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.g3h{margin:4px 0 8px}.g3i{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}.g3i .draft{font-size:14px;margin-top:4px;color:var(--mute)}
+.g3w{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start;padding-bottom:20px}@media(max-width:860px){.g3w{grid-template-columns:1fr}}
+#g3{width:100%;display:block;background:var(--chip);border-radius:14px;touch-action:none;cursor:grab}.g3h{margin:6px 0 0}
+.g3i{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:760px;overflow:auto;position:sticky;top:8px}
+.g3s{border-left:4px solid;padding-left:10px}.g3i h3{font-size:17px;margin:0 0 4px}.g3i ul{list-style:none;margin:8px 0;padding:0}
+.g3i li{border-top:1px solid var(--line);padding:7px 0;font-size:14px}.g3i li b{font-weight:600;display:block}.g3i li small{color:var(--mute);font-size:12px}
+.tacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.ta.pri{background:var(--green);color:#fff;border-color:var(--green)}.ta:disabled{opacity:.4}
+.trep{display:flex;gap:6px;margin-top:6px}.trep input{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:14px Inter,sans-serif;background:var(--bg);color:var(--ink)}.g3i li small.sent,.g3i li.lt small.sent{display:block;color:var(--green);font-weight:600;margin-top:4px}
+.g3i li.cd b{color:#9a7400}.g3i li.lt small{color:var(--coral)}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .col{background:var(--chip);border-radius:12px;padding:12px}
 .col h3{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between}
@@ -372,49 +377,53 @@ function mapv(){
 document.addEventListener("click",e=>{const g=e.target.closest("[data-seg]");if(!g)return;T.filter=g.dataset.seg;location.hash="tasks"});
 
 /* 3D view: the whole system as a rotatable graph. Atlas in the middle, the intake and the agents around it, six areas, and what sits in each (tasks, cards, knowledge, dumps). Drag to turn, scroll to zoom, tap a dot for detail. Plain canvas, no libraries. */
-const G={sig:"",nodes:[],links:[],yaw:0.5,pitch:-0.18,zoom:0.72,auto:true,drag:null,sel:null,raf:0,cv:null};
+const G={sent:{},reply:null,sig:"",nodes:[],links:[],yaw:0.5,pitch:-0.18,zoom:0.72,auto:true,drag:null,sel:null,raf:0,cv:null};
+window.__atlasG=G;
 const ACOL={stores:"#d9822b",brand:"#c2417a",zzx:"#2b7bd9",clients:"#7a5cd6",drift:"#d64545",personal:"#2f9e6a"};
 function brainData(){
-  // Layers, top to bottom: Dump, Filter, the six sections (Clients split into each client) with their tasks, then Needs you, with a gold line from every card to Needs you.
+  // Blocks, top to bottom: Dump, Filter, the six sections (Clients split into one block per client), Needs you. No dot per item: a block holds its items, and clicking it lists them in the sidebar. Gold lines run from every block holding a card to Needs you.
   const td=TODAY();const live=T.rows?T.rows.filter(r=>!T.done.has(r.id)):[];
   const N=[],L=[];
-  const add=(id,label,kind,p,o={})=>{N.push(Object.assign({id,label,kind,p},o));return id};
+  const add=(id,label,kind,p,o={})=>{N.push(Object.assign({id,label,kind,p,items:[]},o));return N[N.length-1]};
   const link=(a,b,w=1,o={})=>L.push(Object.assign([a,b,w],o));
   const ring=(i,n,r,y,off=0)=>{const t=off+i/Math.max(1,n)*Math.PI*2;return [Math.cos(t)*r,y,Math.sin(t)*r]};
-  const near=(c,i,n,r,dy)=>{const t=i/Math.max(1,n)*Math.PI*2+0.4;return [c[0]+Math.cos(t)*r,c[1]+dy,c[2]+Math.sin(t)*r]};
-  const YD=-300,YF=-170,YA=0,YC=90,YN=300;
+  const YD=-280,YF=-150,YA=0,YC=120,YN=280;
+  const taskItem=r=>({id:r.id,recur:!!r.recur,t:r.content,sub:(r.project||"")+(r.due_date?" · "+(r.due_date<td?"late, was due ":"due ")+r.due_date:"")+(r.priority==4?" · P1":""),late:!!(r.due_date&&r.due_date<td),p1:r.priority==4});
+  const cardItem=c=>({t:c.title,sub:(c.ask||"")+(c.why?" · "+c.why:""),card:true});
   const app=(MI.rows||[]).filter(r=>r.status==="new"),pd=S.dumps.filter(d=>d.status==="new");
   const dumps=[...app.map(r=>({t:r.text,at:r.at,src:"app"})),...pd.map(d=>({t:d.text,at:d.at,src:"portal"}))];
-  add("dump",`Dump (${dumps.length} waiting)`,"hub",[0,YD,0],{r:13,col:"#ff6f59",info:"Everything you drop in from the Atlas app chat or this page lands here first."});
-  dumps.slice(0,12).forEach((d,i)=>link(add("dump"+i,String(d.t).slice(0,60),"item",near([0,YD,0],i,Math.min(12,dumps.length),70,-20),{r:4,col:"#ff6f59",info:(d.src==="app"?"From the Atlas app":"From the portal")+" · "+ago(d.at)+"\n"+d.t}),"dump"));
+  const D=add("dump","Dump","hub",[0,YD,0],{col:"#ff6f59",count:dumps.length,info:"Everything you drop in from the Atlas app chat or this page, waiting for the next sort."});
+  D.items=dumps.map(d=>({t:d.t,sub:(d.src==="app"?"Atlas app":"Portal")+" · "+ago(d.at)}));
   const ls=lastJob("sort");
-  add("filter","Filter (sort)","core",[0,YF,0],{r:13,col:"#00463c",info:"Sort runs at 9:10, 1:10, 3:10 and 7:10. It reads every dump and files it into the right section."+(ls?"\nLast run "+ago(ls.at)+(ls.note?": "+ls.note:""):"")});
+  add("filter","Filter","core",[0,YF,0],{col:"#00463c",info:"The sort run, at 9:10, 1:10, 3:10 and 7:10. It files every dump into the right section."+(ls?" Last run "+ago(ls.at)+(ls.note?": "+ls.note:"")+".":"")});
   link("dump","filter",3,{flow:1});
-  const RUNS3=[["sweep","Sweep","Mail, calendar, follow-ups, money, meetings, content. 7:40, 12:40, 5:40."],["wrap","Evening wrap","Done, slipped, food, tomorrow. 8:40 pm."],["review","Nightly review","Each section's agent updates what it knows. 10:10 pm, weekly review Sundays."]];
-  RUNS3.forEach(([j,n,i],k)=>{const l=lastJob(j);
-    add("run_"+j,n,"agent",[-330,YF+(k-1)*40,60],{r:6,col:"#5b6b66",info:i+(l?"\nLast run "+ago(l.at)+(l.note?": "+l.note:""):"\nNot run yet.")});link("run_"+j,"filter",0.4)});
+  const R=add("runs","Background runs","agent",[-340,YF,0],{col:"#5b6b66",info:"What Atlas does on its own, on your Claude plan."});
+  R.items=[["sweep","Sweep","7:40, 12:40, 5:40"],["sort","Sort","9:10, 1:10, 3:10, 7:10"],["wrap","Evening wrap","8:40 pm"],["review","Nightly review","10:10 pm"]].map(([j,n,w])=>{const l=lastJob(j);return {t:n+" · "+w,sub:l?"Last run "+ago(l.at)+(l.note?": "+l.note:""):"Not run yet"}});
+  link("runs","filter",0.5);
   const needs=S.cards.filter(c=>c.status==="open");
-  add("needs",`Needs you (${needs.length})`,"hub",[0,YN,0],{r:14,col:"#e0a800",info:"Cards waiting for your tap. Every gold line comes from something that needs you."});
-  const cardInfo=c=>"Card · "+(c.ask||"")+"\n"+c.title+(c.why?"\n"+c.why:"");
-  AREAS.forEach(([k,n],ai)=>{const a=S.areas[k]||{};const col=ACOL[k];const pos=ring(ai,AREAS.length,260,YA,-Math.PI/2);
+  const NY_=add("needs","Needs you","hub",[0,YN,0],{col:"#e0a800",count:needs.length,info:"Cards waiting for your tap. Each gold line comes from the section it belongs to."});
+  NY_.items=needs.map(c=>Object.assign(cardItem(c),{sub:(AN[c.area]||c.area||"")+" · "+(c.ask||"")}));
+  AREAS.forEach(([k,n],ai)=>{const a=S.areas[k]||{};const col=ACOL[k];const pos=ring(ai,AREAS.length,270,YA,-Math.PI/2);
     const mine=live.filter(r=>areaOf(r.project)===k);const late=mine.filter(r=>r.due_date&&r.due_date<td).length;const cards=needs.filter(c=>c.area===k);
-    add(k,n,"area",pos,{r:12,col,info:`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you`+(a.updated?"\nAgent updated "+ago(a.updated):"")});
+    const A=add(k,n,"area",pos,{col,count:mine.length,late,info:`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you`+(a.updated?" · agent updated "+ago(a.updated):"")});
+    if(a.numbers&&a.numbers.rev7!=null){const m=a.numbers;A.info+=` · $${Math.round(+m.rev7||0).toLocaleString()} this week, MTD $${Math.round(+m.mtd||0).toLocaleString()} of $${Math.round(+m.target||0).toLocaleString()}`}
     link("filter",k,2,{flow:1});
-    const taskNode=(r,id,c,pp)=>add(id,r.content,"item",pp,{r:r.priority==4?5:3.5,col:r.due_date&&r.due_date<td?"#ff6f59":c,info:"Task · "+(r.project||"")+(r.due_date?" · due "+r.due_date:"")+(r.due_date&&r.due_date<td?" (late)":"")+(r.priority==4?" · P1":"")+"\n"+r.content});
     if(k==="clients"){
       const by={};mine.forEach(r=>{const pj=r.project||"Other";(by[pj]=by[pj]||[]).push(r)});
-      const names=Object.keys(by).sort((x,y)=>by[y].length-by[x].length).slice(0,10);
-      const hostOf=c=>{const t=(c.title+" "+(c.body||"")+" "+(c.why||"")).toLowerCase();const hit=names.find(x=>t.includes(x.toLowerCase()));return hit?"cl_"+hit:k};
-      names.forEach((cn,ci)=>{const cp=near([pos[0],YA,pos[2]],ci,names.length,95,YC);const late2=by[cn].filter(r=>r.due_date&&r.due_date<td).length;
-        const id=add("cl_"+cn,cn,"client",cp,{r:8,col,info:`${by[cn].length} open · ${late2} late`});link(k,id,1.5);
-        by[cn].slice(0,8).forEach((r,ti)=>link(taskNode(r,"cl_"+cn+"_t"+ti,col,near(cp,ti,Math.min(8,by[cn].length),34,55)),id,0.8))});
-      cards.forEach((c,i)=>{const host=hostOf(c);const hp=(N.find(x=>x.id===host)||{}).p||pos;
-        const id=add(k+"_c"+i,c.title,"card",[hp[0]*0.75,YC+110,hp[2]*0.75],{r:6,col:"#e0a800",info:cardInfo(c)});link(host,id,1);link(id,"needs",1,{gold:1})});
+      const names=Object.keys(by).sort((x,y)=>by[y].length-by[x].length).slice(0,12);
+      const hostOf=c=>{const t=(c.title+" "+(c.body||"")+" "+(c.why||"")).toLowerCase();return names.find(x=>t.includes(x.toLowerCase()))||null};
+      const loose=[];
+      names.forEach((cn,ci)=>{const t=ci/Math.max(1,names.length)*Math.PI*2;const cp=[pos[0]+Math.cos(t)*110,YC,pos[2]+Math.sin(t)*110];
+        const cc=cards.filter(c=>hostOf(c)===cn);const late2=by[cn].filter(r=>r.due_date&&r.due_date<td).length;
+        const C=add("cl_"+cn,cn,"client",cp,{col,count:by[cn].length,late:late2,info:`${by[cn].length} open · ${late2} late · ${cc.length} waiting for you`});
+        C.items=[...cc.map(cardItem),...by[cn].map(taskItem)];link(k,C.id,1.5);if(cc.length)link(C.id,"needs",1,{gold:1})});
+      cards.forEach(c=>{if(!hostOf(c))loose.push(c)});
+      A.items=[...loose.map(cardItem),...names.map(cn=>({t:cn,sub:by[cn].length+" open"}))];
+      if(loose.length)link(k,"needs",1,{gold:1});
     }else{
-      mine.slice(0,10).forEach((r,i)=>link(taskNode(r,k+"_t"+i,col,near(pos,i,Math.min(10,mine.length),55,70)),k));
-      cards.forEach((c,i)=>{const id=add(k+"_c"+i,c.title,"card",[pos[0]*0.7+i*12,YA+190,pos[2]*0.7],{r:6,col:"#e0a800",info:cardInfo(c)});link(k,id,1);link(id,"needs",1,{gold:1})});
+      A.items=[...cards.map(cardItem),...mine.map(taskItem)];
+      if(cards.length)link(k,"needs",1,{gold:1});
     }
-    if(a.numbers&&a.numbers.rev7!=null){const m=a.numbers;link(add(k+"_num","$"+Math.round(+m.rev7||0).toLocaleString()+" this week","item",[pos[0]*1.25,YA-40,pos[2]*1.25],{r:5,col,info:"Store numbers · "+ago(m.at)+"\n$"+Math.round(+m.rev7||0)+" this week, "+(m.orders7??0)+" orders, MTD $"+Math.round(+m.mtd||0)+" of $"+Math.round(+m.target||0)}),k)}
   });
   return {N,L};
 }
@@ -422,10 +431,29 @@ function brainLayout(N,L){const idx=Object.fromEntries(N.map((n,i)=>[n.id,i]));r
 function brainv(el){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
   if(S.sb&&!MI.busy&&(MI.rows===null||Date.now()-MI.at>120e3))loadInbox();
-  const {N,L}=brainData();const sig=N.map(n=>n.id+n.label).join("|");
-  if(!$("g3")){el.innerHTML=`<div class="g3w"><canvas id="g3" aria-label="3D map of your system"></canvas><div class="g3k">${AREAS.map(([k,n])=>`<span><i style="background:${ACOL[k]}"></i>${esc(n)}</span>`).join("")}<span><i style="background:#ff6f59"></i>Waiting</span><span><i style="background:#e0a800"></i>Needs you</span><span><i style="background:#5b6b66"></i>Runs</span><span>Top to bottom: Dump, Filter, sections, Needs you</span></div><p class="why g3h">Drag to turn · scroll or pinch to zoom · tap a dot</p><div class="g3i" id="g3i"><b>Tap any dot</b> to see what it is.</div></div>`;G.sig="";brainInit()}
-  if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);G.nodes=N;G.sig=sig}
+  const {N,L}=brainData();const sig=N.map(n=>n.id+n.label+(n.count??"")+(n.items||[]).length).join("|");
+  if(!$("g3")){el.innerHTML=`<div class="g3w"><div class="g3m"><canvas id="g3" aria-label="3D map of your system"></canvas><p class="why g3h">Top to bottom: Dump, Filter, your sections, Needs you. Gold lines = something needs you. Drag to turn, scroll to zoom.</p></div><aside class="g3i" id="g3i"></aside></div>`;setTimeout(brainSide,0);G.sig="";brainInit()}
+  if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);G.nodes=N;G.sig=sig;if(G.sel){G.sel=N.find(n=>n.id===G.sel.id)||null;if(!G.reply)brainSide()}}
 }
+function brainSide(){const box=$("g3i");if(!box)return;const n=G.sel;
+  if(!n){box.innerHTML=`<h3>Click a block</h3><p class="why">Each block is a section. Click one to see what's in it.</p>`;return}
+  const it=n.items||[];
+  box.innerHTML=`<div class="g3s" style="border-color:${n.col}"><h3>${esc(n.label)}${n.count!=null?` <span class="why">${n.count}</span>`:""}</h3><p class="why">${esc(n.info||"")}</p>
+  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button></div>${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
+  ${n.kind==="area"||n.kind==="client"?`<p><a class="dbtn" href="#tasks" data-g3t="${esc(n.kind==="client"?"clients":n.id)}">Open in Tasks</a></p>`:n.id==="needs"?`<p><a class="dbtn" href="#needs">Open Needs you</a></p>`:""}</div>`}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-g3t]");if(a)T.filter=a.dataset.g3t});
+function g3Task(id){for(const n of G.nodes)for(const x of n.items||[])if(x.id===id)return {x,n};return null}
+async function g3Ask(id,ask,note){const f=g3Task(id);if(!f||!S.db)return;const r=(T.rows||[]).find(t=>t.id===id)||{};
+  const words={work:"Atlas, work on this task",handoff:"Hand this task to the right Claude project or area agent",reply:"Reply on this task"}[ask];
+  const did="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  try{await S.db.doc("dumps/"+did).set({text:`${words}: ${f.x.t}${note?"\nJacob: "+note:""}`,at:new Date().toISOString(),status:"new",task_id:id,ask,note:note||null,task:{content:f.x.t,project:r.project||null,due_date:r.due_date||null},area:f.n.kind==="client"?"clients":(AREAS.some(a=>a[0]===f.n.id)?f.n.id:null)});
+    G.sent[id]={work:"Atlas will work on it at the next run.",handoff:"Handed off. Atlas routes it at the next run.",reply:"Reply sent. Atlas picks it up at the next run."}[ask]}catch(_){G.sent[id]="Couldn't send that. Try again."}
+  G.reply=null;brainSide()}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-ta]");if(!b)return;const id=b.dataset.tid,a=b.dataset.ta;
+  if(a==="done"){b.disabled=true;await completeTask(id);G.sent[id]="Done.";brainSide();return}
+  if(a==="reply"){G.reply=G.reply===id?null:id;brainSide();const i=document.querySelector(`[data-trep="${CSS.escape(id)}"] input`);if(i)i.focus();return}
+  g3Ask(id,a)});
+document.addEventListener("submit",e=>{const f=e.target.closest("[data-trep]");if(!f)return;e.preventDefault();const t=f.querySelector("input").value.trim();if(t)g3Ask(f.dataset.trep,"reply",t)});
 function brainInit(){
   const cv=$("g3");G.cv=cv;const ctx=cv.getContext("2d");
   const size=()=>{const w=cv.clientWidth,h=Math.min(760,Math.max(420,innerHeight-260));const d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.height=h+"px";ctx.setTransform(d,0,0,d,0,0)};size();addEventListener("resize",size);
@@ -438,17 +466,26 @@ function brainInit(){
     const selId=G.sel&&G.sel.id;const nb=new Set();if(selId)G.links.forEach(([i,j])=>{if(G.nodes[i].id===selId)nb.add(j);if(G.nodes[j].id===selId)nb.add(i)});
     for(const e of G.links){const [i,j]=e;const a=P[i],b=P[j];const hot=selId&&(G.nodes[i].id===selId||G.nodes[j].id===selId);ctx.strokeStyle=hot?(dark?"rgba(230,245,200,.85)":"rgba(0,70,60,.75)"):e.gold?"rgba(224,168,0,.75)":e.flow?(dark?"rgba(160,190,180,.45)":"rgba(0,70,60,.35)"):(dark?"rgba(160,190,180,.16)":"rgba(16,32,28,.13)");ctx.lineWidth=hot?1.8:e.gold?1.6:e.flow?2:1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
     const order=G.nodes.map((n,i)=>i).sort((a,b)=>P[b][3]-P[a][3]);
-    for(const i of order){const n=G.nodes[i],p=P[i];const r=Math.max(1.5,n.r*p[2]);const dim=selId&&n.id!==selId&&!nb.has(i);
-      ctx.globalAlpha=dim?0.25:Math.max(.35,Math.min(1,p[2]*1.1));ctx.fillStyle=n.col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();
-      if(n.id===selId){ctx.strokeStyle=dark?"#fff":"#10201c";ctx.lineWidth=2;ctx.stroke()}
-      if(["core","hub","area","agent","client"].includes(n.kind)||n.id===selId||(selId&&nb.has(i))){ctx.globalAlpha=dim?0.3:1;ctx.fillStyle=dark?"#e8f1ee":"#10201c";ctx.font=`${n.kind==="area"||n.kind==="core"?"700 13px":"500 11px"} Inter,sans-serif`;ctx.fillText(n.label.length>34?n.label.slice(0,33)+"…":n.label,p[0]+r+4,p[1]+4)}}
+    const R=[];
+    for(const i of order){const n=G.nodes[i],p=P[i];const f=Math.max(.5,Math.min(1.6,p[2]));const dim=selId&&n.id!==selId&&!nb.has(i);
+      const big=n.kind==="area"||n.kind==="core"||n.kind==="hub";const fs=Math.round((big?14:12)*f);
+      ctx.font=`700 ${fs}px Inter,sans-serif`;const lab=n.label.length>26?n.label.slice(0,25)+"…":n.label;
+      const cnt=n.count!=null?String(n.count):"";const tw=ctx.measureText(lab).width;ctx.font=`700 ${Math.round(fs*.9)}px Inter,sans-serif`;const cw=cnt?ctx.measureText(cnt).width+12*f:0;
+      const h=(big?34:28)*f,w=tw+22*f+(cnt?cw+6*f:0);const x=p[0]-w/2,y=p[1]-h/2;
+      ctx.globalAlpha=dim?0.3:Math.max(.55,Math.min(1,p[2]*1.15));
+      ctx.fillStyle=n.col;ctx.beginPath();ctx.roundRect(x,y,w,h,8*f);ctx.fill();
+      if(n.id===selId){ctx.strokeStyle=dark?"#fff":"#10201c";ctx.lineWidth=2.5;ctx.stroke()}
+      ctx.fillStyle="#fff";ctx.font=`700 ${fs}px Inter,sans-serif`;ctx.textBaseline="middle";ctx.fillText(lab,x+11*f,p[1]+1);
+      if(cnt){const bx=x+w-cw-8*f;ctx.fillStyle=n.late?"#ff6f59":"rgba(255,255,255,.25)";ctx.beginPath();ctx.roundRect(bx,p[1]-9*f,cw,18*f,9*f);ctx.fill();ctx.fillStyle="#fff";ctx.font=`700 ${Math.round(fs*.9)}px Inter,sans-serif`;ctx.fillText(cnt,bx+6*f,p[1]+1)}
+      ctx.textBaseline="alphabetic";R[i]=[x,y,w,h]}
+    G.R=R;
     ctx.globalAlpha=1;G.P=P;G.raf=requestAnimationFrame(frame)}
   cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(frame);
   const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
   cv.addEventListener("pointerdown",e=>{G.drag={x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId)});
   cv.addEventListener("pointermove",e=>{if(!G.drag)return;const dx=e.clientX-G.drag.x,dy=e.clientY-G.drag.y;G.drag.moved+=Math.abs(dx)+Math.abs(dy);G.yaw+=dx*0.006;G.pitch=Math.max(-1.4,Math.min(1.4,G.pitch+dy*0.006));G.drag.x=e.clientX;G.drag.y=e.clientY;if(G.drag.moved>6)G.auto=false});
-  cv.addEventListener("pointerup",e=>{const d=G.drag;G.drag=null;if(d&&d.moved<6){const [x,y]=pt(e);let best=-1,bd=1e9;(G.P||[]).forEach((p,i)=>{const r=Math.max(6,G.nodes[i].r*p[2]+4);const dd=(p[0]-x)**2+(p[1]-y)**2;if(dd<r*r&&dd<bd){bd=dd;best=i}});
-    G.sel=best>=0?G.nodes[best]:null;const box=$("g3i");if(box)box.innerHTML=G.sel?`<b>${esc(G.sel.label)}</b><div class="draft">${esc(G.sel.info||"")}</div>`:"<b>Tap any dot</b> to see what it is.";if(G.sel)G.auto=false}});
+  cv.addEventListener("pointerup",e=>{const d=G.drag;G.drag=null;if(d&&d.moved<6){const [x,y]=pt(e);let best=-1,bz=-1e9;(G.R||[]).forEach((r,i)=>{if(r&&x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]&&-G.P[i][3]>bz){bz=-G.P[i][3];best=i}});
+    G.sel=best>=0?G.nodes[best]:null;brainSide();if(G.sel)G.auto=false}});
   cv.addEventListener("wheel",e=>{e.preventDefault();G.zoom=Math.max(.35,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)))},{passive:false});
 }
 function boardv(){
