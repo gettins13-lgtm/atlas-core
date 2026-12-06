@@ -35,7 +35,7 @@ Scheduled runs do the work in the background; Jacob sees it on one phone page (t
 | zzx | ZZX business | ZZX Digital itself: invoicing, impact.com, tools, hiring, sales | ZZX Work |
 | clients | Client companies | LES, RTR, Ecumaster/WHP, Tuff Tile/McNally, CM Wheels, Boost Factory, Gorst/Ghost, Strom, RayState, Fass | the client's project |
 | drift | Drift announcing | Formula Drift, Drift Masters, events, travel, invoices to Drift Games | Drift Announcing |
-| personal | Personal & home | family, house, truck, G35, health, money, shopping, kids, admin | Personal |
+| personal | Personal & home | family, house, truck, G35, health, money, shopping, kids, admin, 3D printing | Personal (3D print ideas: `3D Prints`) |
 Not sure? Pick the closest, say why in the card. Ideas go to the area with `kind: idea`.
 
 ## Rules files (read the ones your job touches)
