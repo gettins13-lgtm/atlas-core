@@ -126,6 +126,7 @@ body[data-v=map] .wrap{max-width:1180px}
 .step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;font:700 13px Inter,sans-serif;flex:none}
 .mn{font:700 22px "Inter Tight",sans-serif;color:var(--mute)}.mn.hot{color:var(--coral)}
 .ml{list-style:none;margin:0;padding:0}.ml li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px;display:flex;gap:8px;justify-content:space-between}.ml small{color:var(--mute);flex:none}
+.src{font-size:11px;font-weight:700;color:var(--green);background:var(--lime);border-radius:6px;padding:1px 5px;margin-right:2px}
 .mfoot{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .mflow{text-align:center;font-size:13px;color:var(--mute);position:relative;padding:14px 0}
 .mflow:before,.mflow:after{content:"";position:absolute;left:50%;width:2px;height:10px;background:var(--line)}.mflow:before{top:0}.mflow:after{bottom:0}
@@ -317,17 +318,21 @@ const AGENTS=[["chasers","Follow-ups","each morning"],["money","Money","Mon + Th
 function nextRun(times){const n=nyMin(new Date());for(const [h,m] of times){const t=h*60+m;if(t>n)return {t,today:true}}return {t:times[0][0]*60+times[0][1],today:false}}
 const hm12=t=>{const h=Math.floor(t/60),m=t%60;return `${h%12||12}${m?":"+String(m).padStart(2,"0"):""}${h<12?"a":"p"}`};
 const lastJob=j=>S.log.find(x=>x.job===j||(j==="review"&&x.job==="area-review"));
+const MI={rows:null,busy:false,at:0};
+async function loadInbox(){MI.busy=true;try{MI.rows=sqlRows(await sb("select id,at,text,status,area,result from core_inbox where status='new' or at > now()-interval '1 day' order by at desc limit 60"))}catch(_){MI.rows=[]}MI.busy=false;MI.at=Date.now();render()}
 function mapv(){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
+  if(S.sb&&!MI.busy&&(MI.rows===null||Date.now()-MI.at>120e3))loadInbox();
   const td=TODAY();const live=T.rows?T.rows.filter(r=>!T.done.has(r.id)):null;
   const isToday=iso=>iso&&nyYmd(new Date(iso))===nyYmd(new Date());
-  const waiting=S.dumps.filter(d=>d.status==="new");
+  const app=(MI.rows||[]).map(r=>({text:String(r.text||""),at:r.at,status:r.status,area:r.area,app:true}));
+  const waiting=[...app.filter(d=>d.status==="new"),...S.dumps.filter(d=>d.status==="new")].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const sortNext=nextRun(RUNS[0][2]);
-  const filedToday=S.dumps.filter(d=>d.status!=="new"&&isToday(d.at));
+  const filedToday=[...S.dumps,...app].filter(d=>d.status!=="new"&&isToday(d.at));
   const answered=filedToday.filter(d=>d.status==="chat"||d.status==="answered").length;
   const intake=`<section class="mst intake"><div class="mh"><span class="step">1</span><h3>Waiting to be filtered</h3><span class="mn${waiting.length?" hot":""}">${waiting.length}</span></div>
-    ${waiting.length?`<ul class="ml">${waiting.slice(0,6).map(d=>`<li>${d.photos&&d.photos.length?"[photo] ":""}${esc(d.text.slice(0,80))}${d.text.length>80?"…":""}<small>${esc(ago(d.at))}</small></li>`).join("")}</ul>${waiting.length>6?`<p class="why">+${waiting.length-6} more</p>`:""}`:`<p class="why">Inbox empty. Everything you dropped in has been handled.</p>`}
-    <p class="mfoot">Food and questions are handled the moment you drop them in. The rest is filed at the next sort: <b>${hm12(sortNext.t)}${sortNext.today?"":" tomorrow"}</b>.</p></section>`;
+    ${waiting.length?`<ul class="ml">${waiting.slice(0,6).map(d=>`<li><span>${d.app?'<span class="src">app</span> ':""}${d.photos&&d.photos.length?"[photo] ":""}${esc(d.text.slice(0,80))}${d.text.length>80?"…":""}</span><small>${esc(ago(d.at))}</small></li>`).join("")}</ul>${waiting.length>6?`<p class="why">+${waiting.length-6} more</p>`:""}`:`<p class="why">Inbox empty. Everything you dropped in has been handled.</p>`}
+    <p class="mfoot">From the Atlas app chat and this page. Food and questions are answered right away. The rest is filed at the next sort: <b>${hm12(sortNext.t)}${sortNext.today?"":" tomorrow"}</b>.</p></section>`;
   const router=`<div class="mflow"><span>Sorted into areas today: <b>${filedToday.length-answered}</b>${answered?` · questions answered: <b>${answered}</b>`:""}</span></div>`;
   const LV=["Tracks","Knows","Drafts","Acts"];
   const segs=AREAS.map(([k,n])=>{

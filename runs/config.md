@@ -3,10 +3,10 @@
 - Time zone: America/New_York
 - Supabase project: `vryynkddxypfsxythtfi`
 
-# Scheduled runs (ids: sweep trig_01Q8kHdh224Sve6AJMj8ssNq, sort trig_01Fg1XnLtUmYGCpGhedohNWe, review trig_019znjH4iotKJy4L4oyCMFUM, wrap trig_01Pqss5n3cQTPi3DhHJ1bdtn) (Claude scheduled tasks, fresh session each time, on Jacob's plan)
+# Scheduled runs (ids: sweep trig_01Q8kHdh224Sve6AJMj8ssNq, sort trig_01RC51W34EoFmD8vyEGkJrpc, review trig_019znjH4iotKJy4L4oyCMFUM, wrap trig_01Pqss5n3cQTPi3DhHJ1bdtn) (Claude scheduled tasks, fresh session each time, on Jacob's plan)
 | name | when (New York) | prompt |
 |---|---|---|
-| Core: sort dumps | 9:10, 13:10, 15:10, 19:10 | "Run the sort skill." |
+| Core: sort dumps | 9:10, 13:10, 15:10, 19:10 | pre-check portal `dumps` + Supabase `core_inbox` (phone app chat), then the sort skill |
 | Core: sweep | 7:40, 12:40, 17:40 | pre-check (project notes, taps, new dumps, task-log posts, new mail in 5 h) exits early; 7:40 always runs and writes the brief |
 | Core: evening wrap | 20:40 | wrap skill: done/slipped, food day, tomorrow; one move card |
 | Core: nightly review | 22:10 | "Run the area-review skill." (Sundays add weekly-review) |
