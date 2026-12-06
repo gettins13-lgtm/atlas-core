@@ -3,7 +3,8 @@ name: sweep
 description: Background check-in. Act on approved cards, read new mail and the calendar, and leave drafted cards for Jacob. Run by the "Core: sweep" schedules or when Jacob says "sweep".
 ---
 Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area's `autonomy` before acting: at `act` do it and append to the area `log` with no card; at `draft` make a card; at `tell` an FYI card. Order:
-1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note"] (limit 50).
+1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note","did"] (limit 50).
+   - did ("Already done": he did it himself) → do NOT act or send anything; complete any linked task (`apply.task_id`, or an open task matching the card), delete nothing (an unsent mail draft stays in his mailbox), add a `core_results` row only if it was a draft he sent, append "done by Jacob: <title>" to the area `log`, then status "done".
    - approved + `apply` → do it (Supabase task insert/update, reschedule, complete; save a mail draft if it is not saved yet). Then status "done".
    - approved draft cards: the draft is already in his mailbox; mark "done" (he sends it himself).
    - approved `apply.override` (tune) → append to portal `tuning/overrides`; `apply.knowledge_add` (dream) → add the line to that area's `knowledge`; `apply.focus` → write each area's `focus.level`, `since`, `until`; skipped tune cards → `tuning/overrides.vetoed`.

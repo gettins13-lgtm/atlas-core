@@ -143,6 +143,7 @@ body[data-v=map] .wrap{max-width:1180px}
 .agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .runs{list-style:none;margin:0;padding:0}.runs li{display:grid;grid-template-columns:1fr auto;gap:0 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}.runs span{color:var(--mute);font-size:13px}.runs small{grid-column:1/-1;color:var(--mute);font-size:12px}
 body[data-v=brain] .wrap{max-width:1180px}
+.cbody{white-space:pre-line}.cbody a{font-weight:600}
 .g3w{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start;padding-bottom:20px}@media(max-width:860px){.g3w{grid-template-columns:1fr}}
 #g3{width:100%;display:block;background:var(--chip);border-radius:14px;touch-action:none;cursor:grab}.g3h{margin:6px 0 0}
 .g3i{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:760px;overflow:auto;position:sticky;top:8px}
@@ -218,7 +219,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
 const view=()=>{const h=location.hash.slice(1);return["map","brain","home","needs","tasks","day","today","plan","areas","log"].includes(h)?h:"map"};
-const OPEN=["open","note","approved","skipped"];
+const OPEN=["open","note","approved","skipped","did"];
 const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
 const areaOf=p=>PROJ[p]||(p?"clients":"personal");
 const T={rows:null,err:"",busy:false,filter:"all",at:0,done:new Set()};
@@ -630,22 +631,23 @@ function needs(){
   return chips+list.map(card).join("");
 }
 const ASK={draft:"OK to send?",decide:"Yes or no?",fyi:"Just so you know. Approve to clear.",idea:"Worth doing?"};
+function linkify(t){return esc(t).replace(/https?:\/\/[^\s<"]+/g,u=>{const h=u.replace(/[).,;]+$/,"");return `<a href="${h}" target="_blank" rel="noopener">${h.replace(/^https?:\/\/(www\.)?/,"").split("/")[0]} ↗</a>`+u.slice(h.length)})}
 function card(c){
   const d=c.draft;const tapped=c.status!=="open";
-  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",note:"Reply sent. Atlas picks it up on the next run."}[c.status]||"";
+  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",did:"Marked done. Atlas closes it and anything linked on the next run.",note:"Reply sent. Atlas picks it up on the next run."}[c.status]||"";
   return `<article class="card">
   <div class="area">${c.num&&c.status==="open"?`<span class="cnum">${esc(String(c.num))}</span> `:""}${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
   <h3>${esc(c.title)}</h3>
   <p class="ask">${esc(c.ask||ASK[c.kind]||"Your call?")}</p>
   ${c.why?`<p class="why">${esc(c.why)}</p>`:""}
   ${c.body||(d&&d.text)||c.link?`<details class="more"><summary>${d&&d.text?"See the draft":"Details"}</summary>
-  ${c.body?`<p>${esc(c.body)}</p>`:""}
+  ${c.body?`<p class="cbody">${linkify(c.body)}</p>`:""}
   ${d&&d.text?`<p class="why">${d.to?"To "+esc(d.to):""}${d.where?" · saved in "+esc(d.where==="outlook"?"Outlook":"Gmail"):""}</p>${d.subject?`<p><b>${esc(d.subject)}</b></p>`:""}<div class="draft">${esc(d.text)}</div>`:""}
   ${c.link&&/^https:\/\//.test(c.link)?`<p><a href="${esc(c.link)}" target="_blank" rel="noopener">Open</a></p>`:""}
   </details>`:""}
   ${(c.replies||[]).length?`<div class="thread">${c.replies.slice(-3).map(r=>`<p class="rep ${r.by==="atlas"?"ra":"rj"}"><b>${r.by==="atlas"?"Atlas":"You"}</b> ${esc(r.text)}</p>`).join("")}</div>`:""}
   ${tapped?`<p class="state">${state}</p><div class="acts"><button class="skip" data-a="undo" data-id="${esc(c.id)}">Undo</button></div>`:
-  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Reply</button></div>
+  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Reply</button><button class="skip" data-a="did" data-id="${esc(c.id)}" title="You already did this">Already done</button></div>
   <form class="noteform" data-nf="${esc(c.id)}"><input aria-label="Reply to Atlas" placeholder="Tell Atlas what to do">${S.dict?`<button type="button" class="mic nmic" data-nmic="${esc(c.id)}" aria-label="Speak your reply">🎤</button>`:""}<button class="ok" type="submit">Send</button></form>`}
 </article>`;
 }
