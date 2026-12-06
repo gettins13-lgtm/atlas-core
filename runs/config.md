@@ -11,6 +11,7 @@
 | Core: evening wrap | 20:40 | wrap skill: done/slipped, food day, tomorrow; one move card |
 | Core: nightly review | 22:10 | "Run the area-review skill." (Sundays add weekly-review) |
 Inside the sweeps: morning = day-start (+ fuel line), chasers, money (Mon/Thu), orders, trips, family, ad-watch + daily-post (weekdays), brief; evening = meetings, repurpose, prints.
+Second-brain upgrades (2026-12-06, from the top second-brain videos): numbered replies (brief `needs` + sort 1c + morning reply), accountability (`nags/list` in brief), no-guessing + `rules/faq.md`, `tune` (monthly, 1st), `dream` (nightly), `advisor` (plan page `plan/main`, Jacob fills it), `focus` (quarterly levels + RAG), `people` (evening sweep; core_people_log), `results` (core_results; logged by sweep, checked weekly), usage meter fields in runs/log.
 Chore agents (2026-12-06): orders (pick list, late orders, restocks), trips (trip packet, missing bookings, pack list, receipts after), family (hockey/school mail → tasks, clashes), ad-watch (client Meta accounts, read-only, Monday summaries; map in runs/ad-accounts.md), daily-post (drafts the weekday shop + personal posts), prints (3D Prints queue, model links and settings).
 Each run starts by reading CLAUDE.md and runs/config.md. PC-only work stays in Jacob's Claude desktop scheduled tasks on Pendragon.
 

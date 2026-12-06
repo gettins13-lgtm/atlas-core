@@ -6,6 +6,8 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
 1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note"] (limit 50).
    - approved + `apply` → do it (Supabase task insert/update, reschedule, complete; save a mail draft if it is not saved yet). Then status "done".
    - approved draft cards: the draft is already in his mailbox; mark "done" (he sends it himself).
+   - approved `apply.override` (tune) → append to portal `tuning/overrides`; `apply.knowledge_add` (dream) → add the line to that area's `knowledge`; `apply.focus` → write each area's `focus.level`, `since`, `until`; skipped tune cards → `tuning/overrides.vetoed`.
+   - every approved card that should move a number (posts, product/store/ad suggestions, chase/invoice/reply drafts) → insert a `core_results` row per the `results` skill step 1.
    - approved `apply.daily_post` cards: he posts it himself; complete `apply.task_id` and append "posted: <product/topic>" to that area `log`, then "done".
    - status "note" (his Reply): read `note` with the card's `replies` thread. It can be an answer ("yes, Tuesday"), a change ("make it shorter"), a question ("what did he ask?"), or a different action ("just make it a task for Monday", "forward this to Kyle"). Do what it asks within the hard rules (never send/post/pay/delete: a different outbound action becomes a new draft; public-facing still shows full content). Then append ONE reply `{at, by:"atlas", text}` to `replies` saying in a few plain words what you did or the answer ("Moved it to Monday as a task."), clear `note`, and set status "done" if nothing is left for him, else "open" with title/ask updated.
    - skipped → status "done" and add one line to that area's knowledge if it teaches a preference ("skips FYI cards about X").
@@ -21,4 +23,5 @@ Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area
 7. Prepend `runs/log` item: `{at, job:"sweep", note:"2 applied, 3 drafts, 1 fyi", ok:true}`.
 8. Final reply per `rules/notify.md` (usually `Nothing new.`).
 Morning run only (first run of the day, before 10:00 New York): run `day-start` and `chasers` first (and `money` on Mondays and Thursdays), then the chore agents `orders`, `trips`, `family`, and on weekdays `ad-watch` and `daily-post` (each skips itself when it has nothing to do), then finish with the `brief` skill (feed it their lines).
-Evening run (17:40): also run `meetings`, `repurpose` and `prints`.
+Evening run (17:40): also run `meetings`, `repurpose`, `prints` and `people`.
+Morning run final reply: if `today/brief.needs` has items, the reply (it reaches his phone) is the numbered list, one line each, "1 Reply to Walker? 2 Cruise $1,790? 3 ...", then "Answer like: 1 do, 2 skip." This counts as one of the day's pings (`rules/notify.md`).
