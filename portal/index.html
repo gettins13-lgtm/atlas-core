@@ -151,6 +151,12 @@ body[data-v=brain] .wrap{max-width:1180px}
 .tacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.ta.pri{background:var(--green);color:#fff;border-color:var(--green)}.ta:disabled{opacity:.4}
 .trep{display:flex;gap:6px;margin-top:6px}.trep input{flex:1;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:14px Inter,sans-serif;background:var(--bg);color:var(--ink)}.g3i li small.sent,.g3i li.lt small.sent{display:block;color:var(--green);font-weight:600;margin-top:4px}
 .g3i li.cd b{color:#9a7400}.g3i li.lt small{color:var(--coral)}
+.plan .pf{display:block;margin:0 0 14px}.plan .pf b{display:block;font:700 16px "Inter Tight",sans-serif}.plan .pf .why{display:block;font-size:13px;margin-bottom:4px}
+.plan textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:15px/1.5 Inter,sans-serif;background:var(--card);color:var(--ink)}
+.cnum{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--green);color:#fff;font:700 12px Inter,sans-serif;flex:none}
+.nlist{list-style:none;margin:6px 0;padding:0}.nlist li{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0}.nlist b{display:block;font-weight:600}.nlist small{color:var(--mute)}.nlist li.hot .cnum{background:var(--coral)}.nlist li.hot b{color:var(--coral)}
+.fo{font-size:12px;color:var(--mute);margin-bottom:4px}.rag{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--line);vertical-align:0}.rag.green{background:#2f9e6a}.rag.amber{background:#e0a800}.rag.red{background:#ff3b30}
+.seg.rag-red{border-color:#ff3b30}.seg.rag-amber{border-color:#e0a800}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .col{background:var(--chip);border-radius:12px;padding:12px}
 .col h3{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between}
@@ -198,6 +204,7 @@ body[data-v=brain] .wrap{max-width:1180px}
   <a href="#needs" data-v="needs">Needs you<b id="badge" hidden></b></a>
   <a href="#tasks" data-v="tasks">Tasks</a>
   <a href="#today" data-v="today">Today</a>
+  <a href="#plan" data-v="plan">Plan</a>
   <a href="#areas" data-v="areas">Areas</a>
   <a href="#log" data-v="log">Log</a>
 </div></nav>
@@ -210,7 +217,7 @@ const S={assets:null,pics:[],sb:null,cards:[],dumps:[],brief:null,areas:{},log:[
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
-const view=()=>{const h=location.hash.slice(1);return["map","brain","home","needs","tasks","day","today","areas","log"].includes(h)?h:"map"};
+const view=()=>{const h=location.hash.slice(1);return["map","brain","home","needs","tasks","day","today","plan","areas","log"].includes(h)?h:"map"};
 const OPEN=["open","note","approved","skipped"];
 const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
 const areaOf=p=>PROJ[p]||(p?"clients":"personal");
@@ -264,6 +271,7 @@ function render(){
   else if(v==="tasks")el.innerHTML=tasksv();
   else if(v==="day")el.innerHTML=dayv();
   else if(v==="today")el.innerHTML=today();
+  else if(v==="plan"){if(!document.getElementById("planForm")||!PL.editing)el.innerHTML=planv();return}
   else if(v==="areas")el.innerHTML=areas();
   else el.innerHTML=logv();
   if(S.openNote){const f=document.querySelector(`[data-nf="${CSS.escape(S.openNote)}"]`);if(f){f.classList.add("on");f.querySelector("input").focus()}}
@@ -355,7 +363,8 @@ function mapv(){
     const au=Object.entries(Object.assign({mail:"draft"},a.autonomy||{})).filter(([x])=>x!=="tasks").map(([,v])=>v);const lvl=au.includes("act")?3:au.includes("draft")?2:1;
     const lg=Array.isArray(a.log)&&a.log.length?a.log[a.log.length-1]:null;
     const m=a.numbers;
-    return `<button class="seg" data-seg="${k}"><div class="sh"><b>${esc(n)}</b><span class="lvl" title="${LV[lvl]}">${[0,1,2,3].map(i=>`<i${i<=lvl?' class="on"':""}></i>`).join("")}</span></div>
+    const fo=a.focus||null;const FL={main:"Main quest",side:"Side quest",maintenance:"Maintenance"};
+    return `<button class="seg${fo&&fo.rag?" rag-"+esc(fo.rag):""}" data-seg="${k}">${fo?`<div class="fo"><i class="rag ${esc(fo.rag||"")}"></i>${esc(FL[fo.level]||fo.level||"")}${fo.rag_why?` · ${esc(fo.rag_why)}`:""}</div>`:""}<div class="sh"><b>${esc(n)}</b><span class="lvl" title="${LV[lvl]}">${[0,1,2,3].map(i=>`<i${i<=lvl?' class="on"':""}></i>`).join("")}</span></div>
       <div class="sn"><span><b>${a.open??mine.length}</b>open</span><span class="${late?"r":""}"><b>${late}</b>late</span><span><b>${today}</b>today</span><span class="${cards?"y":""}"><b>${cards}</b>for you</span></div>
       ${m&&m.rev7!=null?`<p class="sl">$${Math.round(+m.rev7||0).toLocaleString()} this week · MTD $${Math.round(+m.mtd||0).toLocaleString()} of $${Math.round(+m.target||0).toLocaleString()}</p>`:""}
       <p class="sl">${lg?`${esc(String(lg.what||"").slice(0,90))} <small>${esc(ago(lg.at))}</small>`:"No activity logged yet."}</p>
@@ -405,7 +414,7 @@ function brainData(){
   NY_.items=needs.map(c=>Object.assign(cardItem(c),{sub:(AN[c.area]||c.area||"")+" · "+(c.ask||"")}));
   AREAS.forEach(([k,n],ai)=>{const a=S.areas[k]||{};const col=ACOL[k];const pos=ring(ai,AREAS.length,270,YA,-Math.PI/2);
     const mine=live.filter(r=>areaOf(r.project)===k);const late=mine.filter(r=>r.due_date&&r.due_date<td).length;const cards=needs.filter(c=>c.area===k);
-    const A=add(k,n,"area",pos,{col,count:mine.length,late,info:`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you`+(a.updated?" · agent updated "+ago(a.updated):"")});
+    const fo=a.focus||null;const A=add(k,n,"area",pos,{col,count:mine.length,late,rag:fo&&fo.rag,info:(fo?({main:"Main quest",side:"Side quest",maintenance:"Maintenance"}[fo.level]||fo.level||"")+(fo.rag?" · "+fo.rag:"")+(fo.rag_why?" ("+fo.rag_why+")":"")+". ":"")+`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you`+(a.updated?" · agent updated "+ago(a.updated):"")});
     if(a.numbers&&a.numbers.rev7!=null){const m=a.numbers;A.info+=` · $${Math.round(+m.rev7||0).toLocaleString()} this week, MTD $${Math.round(+m.mtd||0).toLocaleString()} of $${Math.round(+m.target||0).toLocaleString()}`}
     link("filter",k,2,{flow:1});
     if(k==="clients"){
@@ -421,7 +430,7 @@ function brainData(){
       A.items=[...loose.map(cardItem),...names.map(cn=>({t:cn,sub:by[cn].length+" open"}))];
       if(loose.length)link(k,"needs",1,{gold:1});
     }else{
-      A.items=[...cards.map(cardItem),...mine.map(taskItem)];
+      A.items=[...cards.map(cardItem),...((fo&&fo.keepalive)||[]).map(t=>({t:typeof t==="string"?t:(t.what||t.title||""),sub:"Keep-alive this week"})),...mine.map(taskItem)];
       if(cards.length)link(k,"needs",1,{gold:1});
     }
   });
@@ -474,6 +483,7 @@ function brainInit(){
       const h=(big?34:28)*f,w=tw+22*f+(cnt?cw+6*f:0);const x=p[0]-w/2,y=p[1]-h/2;
       ctx.globalAlpha=dim?0.3:Math.max(.55,Math.min(1,p[2]*1.15));
       ctx.fillStyle=n.col;ctx.beginPath();ctx.roundRect(x,y,w,h,8*f);ctx.fill();
+      if(n.rag&&n.id!==selId){ctx.strokeStyle={green:"#2f9e6a",amber:"#e0a800",red:"#ff3b30"}[n.rag]||"transparent";ctx.lineWidth=3;ctx.stroke()}
       if(n.id===selId){ctx.strokeStyle=dark?"#fff":"#10201c";ctx.lineWidth=2.5;ctx.stroke()}
       ctx.fillStyle="#fff";ctx.font=`700 ${fs}px Inter,sans-serif`;ctx.textBaseline="middle";ctx.fillText(lab,x+11*f,p[1]+1);
       if(cnt){const bx=x+w-cw-8*f;ctx.fillStyle=n.late?"#ff6f59":"rgba(255,255,255,.25)";ctx.beginPath();ctx.roundRect(bx,p[1]-9*f,cw,18*f,9*f);ctx.fill();ctx.fillStyle="#fff";ctx.font=`700 ${Math.round(fs*.9)}px Inter,sans-serif`;ctx.fillText(cnt,bx+6*f,p[1]+1)}
@@ -488,6 +498,19 @@ function brainInit(){
     G.sel=best>=0?G.nodes[best]:null;brainSide();if(G.sel)G.auto=false}});
   cv.addEventListener("wheel",e=>{e.preventDefault();G.zoom=Math.max(.35,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)))},{passive:false});
 }
+
+/* PLAN: Jacob's own page (plan/main). Only he writes it; runs read it (advisor, focus). One item per line. */
+const PL={editing:false,saved:""};
+const PLAN_F=[["goals","Goals","What you're working toward. One per line."],["not_doing","Not doing","Things you've decided to say no to for now."],["energy_gains","Gives you energy","Work and people that fuel you."],["energy_drains","Drains you","What wears you down. Atlas tries to take these off you."],["family","Family","Dates, commitments and people Atlas should protect time for."]];
+function planv(){const p=S.plan||{};
+  return `<form id="planForm" class="plan"><p class="why">Your plan. Only you edit this; Atlas reads it when it advises you and sets each area's focus.${p.updated?" Last saved "+esc(ago(p.updated))+".":""}</p>
+  ${PLAN_F.map(([k,n,h])=>`<label class="pf"><b>${esc(n)}</b><span class="why">${esc(h)}</span><textarea name="${k}" rows="${Math.max(3,((p[k]||[]).length||0)+1)}">${esc((Array.isArray(p[k])?p[k]:[]).join("\n"))}</textarea></label>`).join("")}
+  <p><button class="dbtn pri" type="submit">Save plan</button> <span class="why" id="planMsg">${esc(PL.saved)}</span></p></form>`}
+document.addEventListener("input",e=>{if(e.target.closest("#planForm"))PL.editing=true});
+document.addEventListener("submit",async e=>{const f=e.target.closest("#planForm");if(!f)return;e.preventDefault();if(!S.db)return;
+  const doc={updated:new Date().toISOString()};for(const [k] of PLAN_F)doc[k]=f.elements[k].value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,40).map(x=>x.slice(0,300));
+  try{await S.db.doc("plan/main").set(doc);PL.saved="Saved.";PL.editing=false}catch(err){PL.saved="Couldn't save. Your text is still here."}
+  const m=document.getElementById("planMsg");if(m)m.textContent=PL.saved});
 function boardv(){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
   if(H.rows===null&&!H.busy&&S.sb)loadNotes();
@@ -525,7 +548,7 @@ function card(c){
   const d=c.draft;const tapped=c.status!=="open";
   const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",note:"Reply sent. Atlas picks it up on the next run."}[c.status]||"";
   return `<article class="card">
-  <div class="area">${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
+  <div class="area">${c.num&&c.status==="open"?`<span class="cnum">${esc(String(c.num))}</span> `:""}${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
   <h3>${esc(c.title)}</h3>
   <p class="ask">${esc(c.ask||ASK[c.kind]||"Your call?")}</p>
   ${c.why?`<p class="why">${esc(c.why)}</p>`:""}
@@ -548,6 +571,8 @@ function today(){
   <h2 class="head">${esc(b.headline)}</h2>
   ${S.tts?`<p><button class="say" id="say">Read it to me</button></p>`:""}
   <ol class="top3">${(b.top||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
+  ${(b.needs||[]).length?`<h3 style="margin-top:16px">Needs you</h3><ul class="nlist">${b.needs.map(n=>`<li><span class="cnum">${esc(String(n.num))}</span><div><b>${esc(n.title)}</b><small>${esc(AN[n.area]||n.area||"")}${n.ask?" · "+esc(n.ask):""}</small></div></li>`).join("")}</ul><p class="why">Reply in the box or the Atlas app like: 1 do, 2 skip.</p>`:""}
+  ${(b.undone||[]).length?`<h3 style="margin-top:16px">Still undone</h3><ul class="nlist">${b.undone.map(u=>{const seen=+u.seen||0;return `<li class="${seen>=3?"hot":""}"><span class="cnum">${seen}×</span><div><b>${esc(u.what||u.title||u.text||"")}</b><small>${esc(AN[u.area]||u.area||"")}${u.first?" · first raised "+esc(ago(u.first)):""}</small></div></li>`}).join("")}</ul>`:""}
   <div class="alist">${Object.entries(b.areas||{}).map(([k,t])=>`<div class="aline"><b>${esc(AN[k]||k)}</b>${esc(t)}</div>`).join("")}</div>
   ${b.wrap&&b.wrap.at&&b.wrap.at>(b.at||"")?`<h3 style="margin-top:18px">Tonight's wrap</h3><div class="alist"><div class="aline"><b>Done</b>${esc(String(b.wrap.done??0))} done, ${esc(String(b.wrap.slipped??0))} slipped</div>${b.wrap.food?`<div class="aline"><b>Food</b>${esc(b.wrap.food)}</div>`:""}${(b.wrap.tomorrow||[]).length?`<div class="aline"><b>Tomorrow</b>${b.wrap.tomorrow.map(esc).join("<br>")}</div>`:""}</div>`:""}
   <p class="notice" style="margin-top:16px">Written ${esc(ago(b.at))}</p>`;
@@ -565,7 +590,7 @@ function areas(){
 }
 function logv(){
   if(!S.log.length)return`<p class="empty">No runs yet.</p>`;
-  return `<ul class="log">${S.log.map(r=>`<li><time>${esc(new Date(r.at).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}))}</time><b>${esc(r.job)}</b> ${esc(r.note)}</li>`).join("")}</ul>`;
+  return `<ul class="log">${S.log.map(r=>`<li><time>${esc(new Date(r.at).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}))}</time><b>${esc(r.job)}</b> ${esc(r.note)}${r.mins!=null||r.calls!=null||r.sub_tokens!=null?`<small class="why"> · ${[r.mins!=null?r.mins+" min":"",r.calls!=null?r.calls+" calls":"",r.sub_tokens!=null?Math.round(r.sub_tokens/1000)+"k sub-agent tokens":""].filter(Boolean).join(" · ")}</small>`:""}</li>`).join("")}</ul>${(()=>{const d=S.log.filter(r=>r.at&&Date.now()-new Date(r.at)<7*864e5);const m=d.reduce((a,r)=>a+(+r.mins||0),0),c=d.reduce((a,r)=>a+(+r.calls||0),0);return m||c?`<p class="notice">Last 7 days: ${d.length} runs · ${Math.round(m)} min · ${c} tool calls</p>`:""})()}`;
 }
 
 async function tap(id,status,note){
@@ -832,6 +857,7 @@ document.addEventListener("click",async e=>{
   db.collection("cards").orderBy("at","desc").limit(200).onSnapshot(s=>{S.cards=s.docs.map(d=>({id:d.id,...d.data()}));done()},err);
   db.collection("dumps").orderBy("at","desc").limit(8).onSnapshot(s=>{S.dumps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.doc("today/brief").onSnapshot(s=>{S.brief=s.exists?s.data():null;render()},()=>{});
+  db.doc("plan/main").onSnapshot(s=>{S.plan=s.exists?s.data():{};if(!PL.editing)render()},()=>{});
   db.collection("areas").onSnapshot(s=>{S.areas=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   db.doc("runs/log").onSnapshot(s=>{S.log=(s.exists&&s.data().items)||[];render()},()=>{});
   claude.use("mcp").then(m=>{S.sb=m;if(view()==="tasks"){T.rows=null;T.err=""}render()});
