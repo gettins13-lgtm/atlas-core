@@ -372,57 +372,59 @@ function mapv(){
 document.addEventListener("click",e=>{const g=e.target.closest("[data-seg]");if(!g)return;T.filter=g.dataset.seg;location.hash="tasks"});
 
 /* 3D view: the whole system as a rotatable graph. Atlas in the middle, the intake and the agents around it, six areas, and what sits in each (tasks, cards, knowledge, dumps). Drag to turn, scroll to zoom, tap a dot for detail. Plain canvas, no libraries. */
-const G={sig:"",nodes:[],links:[],yaw:0.6,pitch:-0.35,zoom:1,auto:true,drag:null,sel:null,raf:0,cv:null};
+const G={sig:"",nodes:[],links:[],yaw:0.5,pitch:-0.18,zoom:0.72,auto:true,drag:null,sel:null,raf:0,cv:null};
 const ACOL={stores:"#d9822b",brand:"#c2417a",zzx:"#2b7bd9",clients:"#7a5cd6",drift:"#d64545",personal:"#2f9e6a"};
 function brainData(){
+  // Layers, top to bottom: Dump, Filter, the six sections (Clients split into each client) with their tasks, then Needs you, with a gold line from every card to Needs you.
   const td=TODAY();const live=T.rows?T.rows.filter(r=>!T.done.has(r.id)):[];
-  const N=[],L=[];const add=(id,label,kind,o={})=>{N.push(Object.assign({id,label,kind},o));return id};const link=(a,b,w=1)=>L.push([a,b,w]);
-  add("atlas","Atlas","core",{r:16,col:"#00463c",info:"The brain. Everything you drop in is routed from here."});
+  const N=[],L=[];
+  const add=(id,label,kind,p,o={})=>{N.push(Object.assign({id,label,kind,p},o));return id};
+  const link=(a,b,w=1,o={})=>L.push(Object.assign([a,b,w],o));
+  const ring=(i,n,r,y,off=0)=>{const t=off+i/Math.max(1,n)*Math.PI*2;return [Math.cos(t)*r,y,Math.sin(t)*r]};
+  const near=(c,i,n,r,dy)=>{const t=i/Math.max(1,n)*Math.PI*2+0.4;return [c[0]+Math.cos(t)*r,c[1]+dy,c[2]+Math.sin(t)*r]};
+  const YD=-300,YF=-170,YA=0,YC=90,YN=300;
   const app=(MI.rows||[]).filter(r=>r.status==="new"),pd=S.dumps.filter(d=>d.status==="new");
-  add("inbox",`Waiting to be filtered (${app.length+pd.length})`,"hub",{r:11,col:"#ff6f59",info:"Dumps from the Atlas app chat and the portal, waiting for the next sort run."});link("inbox","atlas",2);
-  [...app.map(r=>({t:r.text,at:r.at,src:"app"})),...pd.map(d=>({t:d.text,at:d.at,src:"portal"}))].slice(0,12).forEach((d,i)=>{link(add("dump"+i,String(d.t).slice(0,60),"item",{r:4,col:"#ff6f59",info:`${d.src==="app"?"From the Atlas app":"From the portal"} · ${ago(d.at)}\n${d.t}`}),"inbox")});
+  const dumps=[...app.map(r=>({t:r.text,at:r.at,src:"app"})),...pd.map(d=>({t:d.text,at:d.at,src:"portal"}))];
+  add("dump",`Dump (${dumps.length} waiting)`,"hub",[0,YD,0],{r:13,col:"#ff6f59",info:"Everything you drop in from the Atlas app chat or this page lands here first."});
+  dumps.slice(0,12).forEach((d,i)=>link(add("dump"+i,String(d.t).slice(0,60),"item",near([0,YD,0],i,Math.min(12,dumps.length),70,-20),{r:4,col:"#ff6f59",info:(d.src==="app"?"From the Atlas app":"From the portal")+" · "+ago(d.at)+"\n"+d.t}),"dump"));
+  const ls=lastJob("sort");
+  add("filter","Filter (sort)","core",[0,YF,0],{r:13,col:"#00463c",info:"Sort runs at 9:10, 1:10, 3:10 and 7:10. It reads every dump and files it into the right section."+(ls?"\nLast run "+ago(ls.at)+(ls.note?": "+ls.note:""):"")});
+  link("dump","filter",3,{flow:1});
+  const RUNS3=[["sweep","Sweep","Mail, calendar, follow-ups, money, meetings, content. 7:40, 12:40, 5:40."],["wrap","Evening wrap","Done, slipped, food, tomorrow. 8:40 pm."],["review","Nightly review","Each section's agent updates what it knows. 10:10 pm, weekly review Sundays."]];
+  RUNS3.forEach(([j,n,i],k)=>{const l=lastJob(j);
+    add("run_"+j,n,"agent",[-330,YF+(k-1)*40,60],{r:6,col:"#5b6b66",info:i+(l?"\nLast run "+ago(l.at)+(l.note?": "+l.note:""):"\nNot run yet.")});link("run_"+j,"filter",0.4)});
   const needs=S.cards.filter(c=>c.status==="open");
-  add("needs",`Needs you (${needs.length})`,"hub",{r:11,col:"#e0a800",info:"Cards waiting for your tap."});link("needs","atlas",2);
-  const runs=[["sort","Sort dumps","Files every dump into the right area. 9:10, 1:10, 3:10, 7:10."],["sweep","Sweep","Mail, calendar, follow-ups, money, meetings, content. 7:40, 12:40, 5:40."],["wrap","Evening wrap","Done, slipped, food, tomorrow. 8:40 pm."],["review","Nightly review","Each area agent updates what it knows. 10:10 pm, weekly review Sundays."]];
-  runs.forEach(([j,n,i])=>{const l=lastJob(j);add("run_"+j,n,"agent",{r:7,col:"#5b6b66",info:i+(l?`\nLast run ${ago(l.at)}${l.note?": "+l.note:""}`:"\nNot run yet.")});link("run_"+j,"atlas",1.5)});
-  link("run_sort","inbox",1);
-  for(const [k,n] of AREAS){const a=S.areas[k]||{};const col=ACOL[k];
-    const mine=live.filter(r=>areaOf(r.project)===k);const late=mine.filter(r=>r.due_date&&r.due_date<td).length;
-    const cards=needs.filter(c=>c.area===k);
-    add(k,n,"area",{r:12,col,info:`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you${a.updated?"\nAgent updated "+ago(a.updated):""}`});link(k,"atlas",3);link(k,"run_sort",0.4);link(k,"run_review",0.4);
-    mine.slice(0,10).forEach((r,i)=>link(add(`${k}_t${i}`,r.content,"item",{r:r.priority==4?5:3.5,col,info:`Task · ${r.project||""}${r.due_date?" · due "+r.due_date:""}${r.due_date&&r.due_date<td?" (late)":""}${r.priority==4?" · P1":""}\n${r.content}`}),k));
-    cards.forEach((c,i)=>{const id=add(`${k}_c${i}`,c.title,"card",{r:5.5,col:"#e0a800",info:`Card · ${c.ask||""}\n${c.title}${c.why?"\n"+c.why:""}`});link(id,k);link(id,"needs",0.5)});
-    String(a.knowledge||"").split("\n").map(x=>x.replace(/^[-*\s]+/,"").trim()).filter(Boolean).slice(0,8).forEach((t,i)=>link(add(`${k}_k${i}`,t.slice(0,60),"know",{r:2.5,col,info:"Atlas knows\n"+t}),k,0.8));
-    if(a.numbers&&a.numbers.rev7!=null)link(add(k+"_num",`$${Math.round(+a.numbers.rev7||0).toLocaleString()} this week`,"item",{r:5,col,info:`Store numbers · ${ago(a.numbers.at)}\n$${Math.round(+a.numbers.rev7||0)} this week, ${a.numbers.orders7??0} orders, MTD $${Math.round(+a.numbers.mtd||0)} of $${Math.round(+a.numbers.target||0)}`}),k);
-  }
-  const sw={stores:["sweep","review"],brand:["sweep","review"],zzx:["sweep"],clients:["sweep"],drift:["sweep"],personal:["sweep","wrap"]};
-  for(const [k,js] of Object.entries(sw))js.forEach(j=>link("run_"+j,k,0.3));
+  add("needs",`Needs you (${needs.length})`,"hub",[0,YN,0],{r:14,col:"#e0a800",info:"Cards waiting for your tap. Every gold line comes from something that needs you."});
+  const cardInfo=c=>"Card · "+(c.ask||"")+"\n"+c.title+(c.why?"\n"+c.why:"");
+  AREAS.forEach(([k,n],ai)=>{const a=S.areas[k]||{};const col=ACOL[k];const pos=ring(ai,AREAS.length,260,YA,-Math.PI/2);
+    const mine=live.filter(r=>areaOf(r.project)===k);const late=mine.filter(r=>r.due_date&&r.due_date<td).length;const cards=needs.filter(c=>c.area===k);
+    add(k,n,"area",pos,{r:12,col,info:`${a.open??mine.length} open · ${late} late · ${cards.length} waiting for you`+(a.updated?"\nAgent updated "+ago(a.updated):"")});
+    link("filter",k,2,{flow:1});
+    const taskNode=(r,id,c,pp)=>add(id,r.content,"item",pp,{r:r.priority==4?5:3.5,col:r.due_date&&r.due_date<td?"#ff6f59":c,info:"Task · "+(r.project||"")+(r.due_date?" · due "+r.due_date:"")+(r.due_date&&r.due_date<td?" (late)":"")+(r.priority==4?" · P1":"")+"\n"+r.content});
+    if(k==="clients"){
+      const by={};mine.forEach(r=>{const pj=r.project||"Other";(by[pj]=by[pj]||[]).push(r)});
+      const names=Object.keys(by).sort((x,y)=>by[y].length-by[x].length).slice(0,10);
+      const hostOf=c=>{const t=(c.title+" "+(c.body||"")+" "+(c.why||"")).toLowerCase();const hit=names.find(x=>t.includes(x.toLowerCase()));return hit?"cl_"+hit:k};
+      names.forEach((cn,ci)=>{const cp=near([pos[0],YA,pos[2]],ci,names.length,95,YC);const late2=by[cn].filter(r=>r.due_date&&r.due_date<td).length;
+        const id=add("cl_"+cn,cn,"client",cp,{r:8,col,info:`${by[cn].length} open · ${late2} late`});link(k,id,1.5);
+        by[cn].slice(0,8).forEach((r,ti)=>link(taskNode(r,"cl_"+cn+"_t"+ti,col,near(cp,ti,Math.min(8,by[cn].length),34,55)),id,0.8))});
+      cards.forEach((c,i)=>{const host=hostOf(c);const hp=(N.find(x=>x.id===host)||{}).p||pos;
+        const id=add(k+"_c"+i,c.title,"card",[hp[0]*0.75,YC+110,hp[2]*0.75],{r:6,col:"#e0a800",info:cardInfo(c)});link(host,id,1);link(id,"needs",1,{gold:1})});
+    }else{
+      mine.slice(0,10).forEach((r,i)=>link(taskNode(r,k+"_t"+i,col,near(pos,i,Math.min(10,mine.length),55,70)),k));
+      cards.forEach((c,i)=>{const id=add(k+"_c"+i,c.title,"card",[pos[0]*0.7+i*12,YA+190,pos[2]*0.7],{r:6,col:"#e0a800",info:cardInfo(c)});link(k,id,1);link(id,"needs",1,{gold:1})});
+    }
+    if(a.numbers&&a.numbers.rev7!=null){const m=a.numbers;link(add(k+"_num","$"+Math.round(+m.rev7||0).toLocaleString()+" this week","item",[pos[0]*1.25,YA-40,pos[2]*1.25],{r:5,col,info:"Store numbers · "+ago(m.at)+"\n$"+Math.round(+m.rev7||0)+" this week, "+(m.orders7??0)+" orders, MTD $"+Math.round(+m.mtd||0)+" of $"+Math.round(+m.target||0)}),k)}
+  });
   return {N,L};
 }
-function brainLayout(N,L){
-  const idx=Object.fromEntries(N.map((n,i)=>[n.id,i]));const ar=AREAS.map(a=>a[0]);
-  N.forEach(n=>{let base=[0,0,0];
-    if(n.kind==="area"){const i=ar.indexOf(n.id),t=i/ar.length*Math.PI*2;base=[Math.cos(t)*230,(i%2?40:-40),Math.sin(t)*230]}
-    else if(n.id==="inbox")base=[0,-200,0];else if(n.id==="needs")base=[0,200,0];
-    else if(n.kind==="agent")base=[(Math.random()-.5)*120,(Math.random()-.5)*120,(Math.random()-.5)*120];
-    n.p=[base[0]+(Math.random()-.5)*60,base[1]+(Math.random()-.5)*60,base[2]+(Math.random()-.5)*60];n.v=[0,0,0];
-    if(n.id==="atlas")n.p=[0,0,0]});
-  const E=L.map(([a,b,w])=>[idx[a],idx[b],w]).filter(e=>e[0]!=null&&e[1]!=null);
-  for(let it=0;it<260;it++){const k=1-it/300;
-    for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i].p,b=N[j].p;let dx=a[0]-b[0],dy=a[1]-b[1],dz=a[2]-b[2];let d2=dx*dx+dy*dy+dz*dz+1;const f=Math.min(40,1800/d2)*k;const d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;
-      N[i].v[0]+=dx*f;N[i].v[1]+=dy*f;N[i].v[2]+=dz*f;N[j].v[0]-=dx*f;N[j].v[1]-=dy*f;N[j].v[2]-=dz*f}
-    for(const [i,j,w] of E){const a=N[i],b=N[j];const rest=(a.kind==="area"||b.kind==="area")&&(a.id==="atlas"||b.id==="atlas")?230:a.kind==="item"||b.kind==="item"||a.kind==="know"||b.kind==="know"||a.kind==="card"||b.kind==="card"?55:150;
-      let dx=b.p[0]-a.p[0],dy=b.p[1]-a.p[1],dz=b.p[2]-a.p[2];const d=Math.sqrt(dx*dx+dy*dy+dz*dz)+.01;const f=(d-rest)*0.02*Math.min(w,1.5)*k;dx/=d;dy/=d;dz/=d;
-      a.v[0]+=dx*f;a.v[1]+=dy*f;a.v[2]+=dz*f;b.v[0]-=dx*f;b.v[1]-=dy*f;b.v[2]-=dz*f}
-    for(const n of N){if(n.id==="atlas"){n.v=[0,0,0];continue}for(let c=0;c<3;c++){n.p[c]+=n.v[c];n.v[c]*=0.6}}}
-  return E;
-}
+function brainLayout(N,L){const idx=Object.fromEntries(N.map((n,i)=>[n.id,i]));return L.map(l=>{const e=[idx[l[0]],idx[l[1]],l[2]];e.gold=l.gold;e.flow=l.flow;return e}).filter(e=>e[0]!=null&&e[1]!=null)}
 function brainv(el){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
   if(S.sb&&!MI.busy&&(MI.rows===null||Date.now()-MI.at>120e3))loadInbox();
   const {N,L}=brainData();const sig=N.map(n=>n.id+n.label).join("|");
-  if(!$("g3")){el.innerHTML=`<div class="g3w"><canvas id="g3" aria-label="3D map of your system"></canvas><div class="g3k">${AREAS.map(([k,n])=>`<span><i style="background:${ACOL[k]}"></i>${esc(n)}</span>`).join("")}<span><i style="background:#ff6f59"></i>Waiting</span><span><i style="background:#e0a800"></i>Needs you</span><span><i style="background:#5b6b66"></i>Runs</span></div><p class="why g3h">Drag to turn · scroll or pinch to zoom · tap a dot</p><div class="g3i" id="g3i"><b>Tap any dot</b> to see what it is.</div></div>`;G.sig="";brainInit()}
-  if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);N.forEach(n=>{if(old[n.id])n.p=old[n.id].p});G.nodes=N;G.sig=sig}
+  if(!$("g3")){el.innerHTML=`<div class="g3w"><canvas id="g3" aria-label="3D map of your system"></canvas><div class="g3k">${AREAS.map(([k,n])=>`<span><i style="background:${ACOL[k]}"></i>${esc(n)}</span>`).join("")}<span><i style="background:#ff6f59"></i>Waiting</span><span><i style="background:#e0a800"></i>Needs you</span><span><i style="background:#5b6b66"></i>Runs</span><span>Top to bottom: Dump, Filter, sections, Needs you</span></div><p class="why g3h">Drag to turn · scroll or pinch to zoom · tap a dot</p><div class="g3i" id="g3i"><b>Tap any dot</b> to see what it is.</div></div>`;G.sig="";brainInit()}
+  if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);G.nodes=N;G.sig=sig}
 }
 function brainInit(){
   const cv=$("g3");G.cv=cv;const ctx=cv.getContext("2d");
@@ -434,12 +436,12 @@ function brainInit(){
     const W=cv.clientWidth,H=cv.clientHeight;ctx.clearRect(0,0,W,H);
     const P=G.nodes.map(n=>proj(n.p));
     const selId=G.sel&&G.sel.id;const nb=new Set();if(selId)G.links.forEach(([i,j])=>{if(G.nodes[i].id===selId)nb.add(j);if(G.nodes[j].id===selId)nb.add(i)});
-    for(const [i,j] of G.links){const a=P[i],b=P[j];const hot=selId&&(G.nodes[i].id===selId||G.nodes[j].id===selId);ctx.strokeStyle=hot?(dark?"rgba(230,245,200,.8)":"rgba(0,70,60,.7)"):(dark?"rgba(160,190,180,.14)":"rgba(16,32,28,.12)");ctx.lineWidth=hot?1.6:1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+    for(const e of G.links){const [i,j]=e;const a=P[i],b=P[j];const hot=selId&&(G.nodes[i].id===selId||G.nodes[j].id===selId);ctx.strokeStyle=hot?(dark?"rgba(230,245,200,.85)":"rgba(0,70,60,.75)"):e.gold?"rgba(224,168,0,.75)":e.flow?(dark?"rgba(160,190,180,.45)":"rgba(0,70,60,.35)"):(dark?"rgba(160,190,180,.16)":"rgba(16,32,28,.13)");ctx.lineWidth=hot?1.8:e.gold?1.6:e.flow?2:1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
     const order=G.nodes.map((n,i)=>i).sort((a,b)=>P[b][3]-P[a][3]);
     for(const i of order){const n=G.nodes[i],p=P[i];const r=Math.max(1.5,n.r*p[2]);const dim=selId&&n.id!==selId&&!nb.has(i);
       ctx.globalAlpha=dim?0.25:Math.max(.35,Math.min(1,p[2]*1.1));ctx.fillStyle=n.col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();
       if(n.id===selId){ctx.strokeStyle=dark?"#fff":"#10201c";ctx.lineWidth=2;ctx.stroke()}
-      if(["core","hub","area","agent"].includes(n.kind)||n.id===selId||(selId&&nb.has(i))){ctx.globalAlpha=dim?0.3:1;ctx.fillStyle=dark?"#e8f1ee":"#10201c";ctx.font=`${n.kind==="area"||n.kind==="core"?"700 13px":"500 11px"} Inter,sans-serif`;ctx.fillText(n.label.length>34?n.label.slice(0,33)+"…":n.label,p[0]+r+4,p[1]+4)}}
+      if(["core","hub","area","agent","client"].includes(n.kind)||n.id===selId||(selId&&nb.has(i))){ctx.globalAlpha=dim?0.3:1;ctx.fillStyle=dark?"#e8f1ee":"#10201c";ctx.font=`${n.kind==="area"||n.kind==="core"?"700 13px":"500 11px"} Inter,sans-serif`;ctx.fillText(n.label.length>34?n.label.slice(0,33)+"…":n.label,p[0]+r+4,p[1]+4)}}
     ctx.globalAlpha=1;G.P=P;G.raf=requestAnimationFrame(frame)}
   cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(frame);
   const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
