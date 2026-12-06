@@ -14,7 +14,7 @@ Scheduled runs do the work in the background; Jacob sees it on one phone page (t
 
 ## Where things live
 - **Portal** = claude.ai artifact, slug in `runs/config.md`. Its database (tools `db_query`, `db_list`, `db_get`, `db_write` with that slug) holds all live Core state:
-  - `dumps/{id}` `{text, photos?:[assetId], at, status: new|sorted|error, area?, result?}` written by the portal's dump box. Read a photo with `read_asset` (same slug, id from `photos`).
+  - `dumps/{id}` `{text, photos?:[assetId], at, status: new|sorted|error|chat|answered, area?, result?}` written by the portal's dump box. Read a photo with `read_asset` (same slug, id from `photos`).
   - `cards/{id}` `{area, kind: draft|decide|fyi|idea, title, ask, why, body?, link?, draft?{to,subject,text,where}, apply?{...}, status: open|approved|skipped|note|done, note?, replies?:[{at, by: jacob|atlas, text}], tapped?, at, by}`.
     Jacob taps approved / skipped / note ("Reply": his typed or spoken words in `note`, also appended to `replies`). Runs act on those, then set `done` (or back to `open` after redoing a noted card, with `note` cleared).
   - `today/brief` `{date, headline, top:[...], areas:{slug:text}, at}`.
