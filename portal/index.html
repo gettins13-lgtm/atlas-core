@@ -284,6 +284,8 @@ const OPEN=["open","note","approved","skipped","did","denied"];
 const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Protege":"personal","Truck":"personal","Van":"personal","Trailer":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
 // Jacob's team for Delegate (Jacob, 2026-12-07: "ryan is on ads work and kyle is on socials"); Slack ids in rules/team.md
 const TEAM=[["ryan","Ryan","ads"],["kyle","Kyle","socials"]];
+// Every company ZZX works for gets its own borough even with nothing open (Jacob, 2026-12-07); names = their task project names
+const CLIENTS=["LES","RTR","CM Wheels","Boost Factory","Ecumaster/WHP","Tuff Tile/McNally","Magnuson","Strom","Fass Motorsports","Gorst/Ghost","RayState","Verkline","Lakeshore"];
 // Personal > Vehicles (Jacob, 2026-12-07): each vehicle is its own sub-section, matched by task project or by name in the task
 const VEH=[["G35",/\bg35\b/i],["Protege",/\bprot[eé]g[eé]\b/i],["Truck",/\btruck\b/i],["Van",/\bvan\b/i],["Trailer",/\btrailer\b/i]];
 const vehOf=r=>{for(const [v,re] of VEH)if(r.project===v||re.test(r.content||""))return v;return null};
@@ -344,7 +346,8 @@ function wbMaybe(){if(WB.open){const el=$("wb");if(el)el.innerHTML=wbHtml();retu
 document.addEventListener("click",async e=>{if(e.target.id==="wbOpen"){wbShow();return}const b=e.target.closest("[data-wb]");if(!b){if(e.target.id==="wb")wbClose();return}const a=b.dataset.wb;
   if(a==="close")wbClose();if(a==="needs"){wbClose();location.hash="needs"}
   if(a==="say"&&S.tts){const bb=S.brief||{};const el=$("wb");const txt=[bb.headline,...(bb.top||[]).map((t,i)=>"Order "+(i+1)+". "+t),...[...el.querySelectorAll(".wbl li")].slice(0,0).map(x=>x.innerText)].concat([...el.querySelectorAll(".wbs")].some(x=>x.textContent==="Sitrep")?[...el.querySelectorAll(".wbl .atk")].map(x=>x.parentElement.querySelector(".k").textContent+" is under attack"):[]).join(". ").slice(0,1990);try{await S.tts.speak(txt)}catch(_){}}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&WB.open)wbClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&WB.open){wbClose();return}if(e.key==="Escape"&&G.focus&&G.unfocus){G.unfocus();G.sel=null;brainSide()}});
+document.addEventListener("click",e=>{if(e.target.id==="g3back"&&G.unfocus){G.unfocus();G.sel=null;brainSide()}if(e.target.closest&&e.target.closest("[data-g3all]")){G.only=null;brainSide()}});
 
 function render(){
   const v=view();document.body.dataset.v=v;setTimeout(wbMaybe,0);
@@ -514,7 +517,7 @@ function brainData(){
     link("filter",k,2,{flow:1});
     if(k==="clients"){
       const by={};mine.forEach(r=>{const pj=r.project||"Other";(by[pj]=by[pj]||[]).push(r)});
-      const names=Object.keys(by).sort((x,y)=>by[y].length-by[x].length).slice(0,12);
+      const names=[...new Set([...CLIENTS,...Object.keys(by)])];names.forEach(cn=>by[cn]=by[cn]||[]);names.sort((x,y)=>by[y].length-by[x].length);
       const hostOf=c=>{const t=(c.title+" "+(c.body||"")+" "+(c.why||"")).toLowerCase();return names.find(x=>t.includes(x.toLowerCase()))||null};
       const loose=[];
       names.forEach((cn,ci)=>{const t=ci/Math.max(1,names.length)*Math.PI*2;const cp=[pos[0]+Math.cos(t)*110,YC,pos[2]+Math.sin(t)*110];
@@ -543,15 +546,15 @@ function brainv(el){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
   if(S.sb&&!MI.busy&&(MI.rows===null||Date.now()-MI.at>120e3))loadInbox();
   const {N,L}=brainData();lay3d(N);const sig=N.map(n=>n.id+n.label+(n.count??"")+(n.items||[]).length).join("|");
-  if(!$("g3")){el.innerHTML=`<div class="g3w"><div class="g3m"><canvas id="g3" aria-label="3D map of your system"></canvas><p class="why g3h">War Table: each section is a district, every client gets its own. Dumps ride the rail from the depot into the Filter and out to their district. Fires = late tasks. Orange = needs you. Convoys move while a run is working. Drag to pan, scroll to zoom, click a district.</p></div><aside class="g3i" id="g3i"></aside></div>`;setTimeout(brainSide,0);G.sig="";brainInit()}
+  if(!$("g3")){el.innerHTML=`<div class="g3w"><div class="g3m" style="position:relative"><button type="button" id="g3back" hidden style="position:absolute;left:10px;top:10px;z-index:2;background:rgba(5,10,10,.85)!important">◀ Full map</button><canvas id="g3" aria-label="3D map of your system"></canvas><p class="why g3h">War Table: each section is a district, every client gets its own. Dumps ride the rail from the depot into the Filter and out to their district. Fires = late tasks. Orange = needs you. Convoys move while a run is working. Drag to pan, scroll to zoom, click a district.</p></div><aside class="g3i" id="g3i"></aside></div>`;setTimeout(brainSide,0);G.sig="";brainInit()}
   if(G.dseen){S.dumps.forEach(d=>{const was=G.dseen[d.id];if(was==="new"&&d.status==="sorted"&&G.comet)G.comet(d.area,d.text,"#ffffff");else if(!was&&d.status==="new"&&G.comet)G.comet(null,d.text,"#ffb199")})}
   G.dseen=Object.fromEntries(S.dumps.map(d=>[d.id,d.status]));
   if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);G.nodes=N;G.sig=sig;if(G.sel){G.sel=N.find(n=>n.id===G.sel.id)||null;if(!G.reply)brainSide()}}
 }
 function brainSide(){const box=$("g3i");if(!box)return;const n=G.sel;
-  if(!n){box.innerHTML=`<h3>Click a district</h3><p class="why">Each district is a section; clients each have their own. Click one to see what's in it.</p>`;return}
-  const it=n.items||[];
-  box.innerHTML=`<div class="g3s" style="border-color:${n.col}"><h3>${esc(n.label)}${n.count!=null?` <span class="why">${n.count}</span>`:""}</h3><p class="why">${esc(n.info||"")}</p>
+  if(!n){box.innerHTML=`<h3>Click a district</h3><p class="why">Each city is a section. Click one to zoom in: its boroughs (each client, each vehicle) show, and every open task is its own building. Late ones look damaged.</p>`;return}
+  const it=G.only?(n.items||[]).filter(x=>x.id===G.only):(n.items||[]);
+  box.innerHTML=`<div class="g3s" style="border-color:${n.col}">${G.only?`<p><button type="button" data-g3all style="min-height:26px">All of ${esc(n.label)}</button></p>`:""}<h3>${esc(n.label)}${n.count!=null?` <span class="why">${n.count}</span>`:""}</h3><p class="why">${esc(n.info||"")}</p>
   ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button><button class="ta" data-ta="dele" data-tid="${esc(x.id)}">Delegate</button><button class="ta deny" data-ta="wont" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: stop it in the Atlas app"':""}>Won't do</button></div>${G.dele===x.id?`<div class="tacts">${TEAM.map(([k,n,r])=>`<button class="ta pri" data-ta="dg_${k}" data-tid="${esc(x.id)}">${esc(n)} · ${esc(r)}</button>`).join("")}</div>`:""}${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
   ${n.kind==="area"||n.kind==="client"?`<p><a class="dbtn" href="#tasks" data-g3t="${esc(n.kind==="client"?(n.parent||"clients"):n.id)}">Open in Tasks</a></p>`:n.id==="needs"?`<p><a class="dbtn" href="#needs">Open Needs you</a></p>`:""}</div>`}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-g3t]");if(a)T.filter=a.dataset.g3t});
@@ -607,6 +610,8 @@ function lay3d(N){
     if(!any)break}
   // split a district with sub-sections (clients, Personal's vehicles) in growth order: the area's own part first (round its seed), then one piece per sub-section with that sub's health
   for(const ce of ents){const sb=subsOf(ce.n.id);if(!sb.length)continue;const tw=ce.ownW+sb.reduce((s,k)=>s+Math.max(2,want(k)),0);let i=Math.round(ce.ownW*ce.got.length/tw);
+    // boroughs as pie slices round the district centre so each one is one connected piece; the area's own part is the core nearest its seed
+    {const g=ce.got;const cx=g.reduce((a,k)=>a+k.x,0)/g.length,cy=g.reduce((a,k)=>a+k.y,0)/g.length;const core=[...g].sort((p,q)=>dist(p,ce.seed)-dist(q,ce.seed)).slice(0,i);const cs=new Set(core);const ring=g.filter(k=>!cs.has(k)).sort((p,q)=>Math.atan2((p.y-cy)*1.6,p.x-cx)-Math.atan2((q.y-cy)*1.6,q.x-cx));ce.got=[...core,...ring];G.dist&&(G.dist[ce.n.id]=ce.got)}
     sb.forEach((k,ci)=>{const m=ci===sb.length-1?ce.got.length-i:Math.max(1,Math.round(Math.max(2,want(k))*ce.got.length/tw));ce.got.slice(i,i+m).forEach(x=>{x.sub=k.id});i+=m})}
   const byId={};N.forEach(n=>byId[n.id]=n);
   const blocks=[];
@@ -625,7 +630,10 @@ function lay3d(N){
   for(const [key,cnt,late] of pop){const cs=[...cornersOf[key]];const R=rng3(hash3("cz"+key));const nC=Math.max(1,Math.round(cnt*sc)),nL=Math.round(late*sc);
     for(let i=0;i<nC;i++){const a=cs[R()*cs.length|0];cz.push({key,set:cornersOf[key],a,b:a,t:1,sp:.25+R()*.5,late:i<nL})}}
   G.cit=cz;
-  G.city={blocks,segs};G.citySig=blocks.length+":"+blocks.map(b=>b.st[0]).join("")+":"+segs.length+":"+N.map(n=>n.id+(n.count||0)).join(",");
+  const segs2=[];for(const k of cells){if(!k.own)continue;const kk=k.sub||k.own;const nb=(a,b)=>{const o=at[(k.c+a)+","+(k.r+b)];return o&&o.own===k.own&&(o.sub||o.own)===kk};
+    if(!nb(0,-1))segs2.push([corner(k.c,k.r),corner(k.c+1,k.r),k.own]);if(!nb(0,1))segs2.push([corner(k.c,k.r+1),corner(k.c+1,k.r+1),k.own]);if(!nb(-1,0))segs2.push([corner(k.c,k.r),corner(k.c,k.r+1),k.own]);if(!nb(1,0))segs2.push([corner(k.c+1,k.r),corner(k.c+1,k.r+1),k.own])}
+  G.dist={};for(const e of ents)G.dist[e.n.id]=e.got;G.minis=null;
+  G.city={blocks,segs,segs2};G.citySig=blocks.length+":"+blocks.map(b=>b.st[0]).join("")+":"+segs.length+":"+N.map(n=>n.id+(n.count||0)).join(",");
   const box=ks=>{if(!ks.length)return null;const xs=ks.map(k=>k.x),ys=ks.map(k=>k.y);const cx=xs.reduce((a,b)=>a+b)/xs.length,cy=ys.reduce((a,b)=>a+b)/ys.length;return [cx,cy,Math.max(18,(Math.max(...xs)-Math.min(...xs))/2+14),Math.max(10,(Math.max(...ys)-Math.min(...ys))/2+10)]};
   N.forEach(n=>{n.p=n.p||[0,0,0];const e=ents.find(f=>f.n===n);if(e)n.ip=box(e.got);
     if(n.kind==="client"){n.ip=box(cells.filter(k=>k.sub===n.id));n.pin=1}
@@ -652,29 +660,47 @@ function brainInit(){
   G.comet=(area,text)=>{const a=byId(area);const d=fromDepot();const path=a&&a.ip?[...d,...toDist(a).slice(1)]:d;G.fx.push({path,t0:performance.now(),dur:a?4600:2400,col:"#fff2c0",text:text?String(text).slice(0,34):"",big:1})};
   // PERF (Jacob, 2026-12-07 "seems laggy"): the table, borders, buildings and selection never move between frames, so they are drawn once into an offscreen layer and re-drawn only when the data, size, zoom, pan or selection change. Each frame then copies that one bitmap and draws only the moving lights.
   const OFF={c:document.createElement("canvas"),key:""};
-  function drawStatic(X,W,H,t,selId){X.globalCompositeOperation="source-over";X.shadowBlur=0;
+  // DRILL-DOWN (Jacob, 2026-12-07): click a city to zoom in; its boroughs (each client, each vehicle) show, and every open task is its own small building (late = damaged). Click a building to act on that task; "Full map" or Esc goes back.
+  function buildMinis(F){const cells=(G.dist||{})[F]||[];const C=WT.cols,Rw=WT.rows;const byKey={};cells.forEach(k=>{(byKey[k.sub||F]=byKey[k.sub||F]||[]).push(k)});const out=[];const td=TODAY();
+    for(const [key,ks] of Object.entries(byKey)){const node=byId(key);if(!node)continue;const tasks=(node.items||[]).filter(x=>x.id);const slots=[];
+      ks.forEach(k=>[[.27,.3],[.73,.3],[.27,.76],[.73,.76]].forEach(([du,dv])=>{const g=g2a((k.c+du)/C,(k.r+dv)/Rw);slots.push({x:g[0],y:g[1],w:k.w*.5})}));
+      tasks.forEach((x,i)=>{const sl=slots[i];if(!sl)return;const R=rng3(hash3(x.id));const row=(T.rows||[]).find(r=>r.id===x.id)||{};const days=row.due_date&&row.due_date<td?(new Date(td)-new Date(row.due_date))/864e5:0;
+        out.push({x:sl.x,y:sl.y,w:sl.w,st:days>7?"hit":days>0?"mid":"ok",v:R()<.5?"a":"b",item:x,owner:node,ph:R()*6.28})})}
+    out.sort((a,b)=>a.y-b.y);return out}
+  G.focusOn=id=>{const cells=(G.dist||{})[id];if(!cells||!cells.length)return;G.focus=id;G.minis=buildMinis(id);const xs=cells.map(k=>k.x),ys=cells.map(k=>k.y),w=Math.max(...cells.map(k=>k.w));
+    const x0=Math.min(...xs)-w,x1=Math.max(...xs)+w,y0=Math.min(...ys)-w*1.6,y1=Math.max(...ys)+w*.6;const z=Math.max(1,Math.min(3.2,Math.min(1024/(x1-x0),683/(y1-y0))*.82));
+    const W=cv.clientWidth,H=cv.clientHeight,s=Math.min(W/1024,H/683)*z;G.cam={zoom:z,pan:[(512-(x0+x1)/2)*s,(341.5-(y0+y1)/2)*s]};const b=$("g3back");if(b)b.hidden=false};
+  G.unfocus=()=>{G.focus=null;G.minis=null;G.only=null;G.cam={zoom:1,pan:[0,0]};const b=$("g3back");if(b)b.hidden=true};
+  function drawStatic(X,W,H,t,selId){X.globalCompositeOperation="source-over";X.shadowBlur=0;const F=G.focus;
     X.fillStyle="#0b0d0e";X.fillRect(0,0,W,H);
     if(W3.img.complete&&W3.img.naturalWidth)X.drawImage(W3.img,t.ox,t.oy,1024*t.s,683*t.s);
     // the city: glowing district borders on the ground, then every block back to front (intact, strained or under attack)
     if(G.city){X.save();X.globalCompositeOperation="lighter";X.lineCap="round";
       for(const [p,q,o] of G.city.segs){const A=M(p[0],p[1]),B=M(q[0],q[1]);const col=o==="needs"?W3.ember:W3.teal;const sel=selId===o;X.strokeStyle=hex(col,sel?.95:.6);X.lineWidth=(sel?2.6:1.6)*Math.max(.7,t.s);X.shadowColor=col;X.shadowBlur=sel?14:8;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
       X.restore();
-      for(const k of G.city.blocks){const im=W3.spr[k.st+"-"+k.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=k.w*1.38*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(k.x,k.y);X.drawImage(im,x-sw/2,y-sh*.78,sw,sh)}}
+      for(const k of G.city.blocks){if(F&&k.own===F)continue;const im=W3.spr[k.st+"-"+k.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=k.w*1.38*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(k.x,k.y);X.drawImage(im,x-sw/2,y-sh*.78,sw,sh)}}
+    if(F&&G.city){X.fillStyle="rgba(2,5,6,.6)";X.fillRect(0,0,W,H);X.save();X.globalCompositeOperation="lighter";X.lineCap="round";
+      for(const [p,q,o] of G.city.segs2){if(o!==F)continue;const A=M(p[0],p[1]),B=M(q[0],q[1]);X.strokeStyle=hex(W3.gold,.45);X.lineWidth=1.2;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
+      for(const [p,q,o] of G.city.segs){if(o!==F)continue;const A=M(p[0],p[1]),B=M(q[0],q[1]);X.strokeStyle=hex(F==="needs"?W3.ember:W3.teal,.95);X.lineWidth=2.4;X.shadowColor=W3.teal;X.shadowBlur=12;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
+      X.restore();X.shadowBlur=0;
+      for(const m of G.minis||[]){const im=W3.spr[m.st+"-"+m.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=m.w*1.3*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(m.x,m.y);X.drawImage(im,x-sw/2,y-sh*.78,sw,sh);
+        if(G.only===m.item.id){X.strokeStyle=W3.gold;X.lineWidth=2;X.strokeRect(x-sw/2,y-sh*.78,sw,sh)}}}
     // dim everything but the picked district
-    if(selId){const n=byId(selId);if(n&&n.ip){X.save();X.fillStyle="rgba(0,0,0,.42)";X.beginPath();X.rect(0,0,W,H);const [x,y]=M(n.ip[0],n.ip[1]);X.ellipse(x,y,n.ip[2]*t.s*1.15,n.ip[3]*t.s*1.25,0,0,7,true);X.fill("evenodd");X.restore()}}
+    if(!F&&selId){const n=byId(selId);if(n&&n.ip){X.save();X.fillStyle="rgba(0,0,0,.42)";X.beginPath();X.rect(0,0,W,H);const [x,y]=M(n.ip[0],n.ip[1]);X.ellipse(x,y,n.ip[2]*t.s*1.15,n.ip[3]*t.s*1.25,0,0,7,true);X.fill("evenodd");X.restore()}}
     X.globalCompositeOperation="lighter";
     // selected district: brighter outline
-    if(selId){const n=byId(selId);if(n&&n.ip&&!n.pin){const [x,y]=M(n.ip[0],n.ip[1]);X.strokeStyle=hex(n.id==="needs"?W3.ember:W3.teal,.9);X.lineWidth=2.5;X.shadowColor=W3.teal;X.shadowBlur=14;X.beginPath();X.ellipse(x,y,n.ip[2]*t.s*1.08,n.ip[3]*t.s*1.15,0,0,7);X.stroke();X.shadowBlur=0}}
+    if(!F&&selId){const n=byId(selId);if(n&&n.ip&&!n.pin){const [x,y]=M(n.ip[0],n.ip[1]);X.strokeStyle=hex(n.id==="needs"?W3.ember:W3.teal,.9);X.lineWidth=2.5;X.shadowColor=W3.teal;X.shadowBlur=14;X.beginPath();X.ellipse(x,y,n.ip[2]*t.s*1.08,n.ip[3]*t.s*1.15,0,0,7);X.stroke();X.shadowBlur=0}}
     X.shadowBlur=0;X.globalCompositeOperation="source-over"}
   function frame(now){if(!document.body.contains(cv)){cancelAnimationFrame(G.raf);return}
     if(document.hidden||now-(G.lastF||0)<32){G.raf=requestAnimationFrame(frame);return}G.lastF=now;
+    if(G.cam){const c=G.cam;G.zoom+=(c.zoom-G.zoom)*.22;G.pan[0]+=(c.pan[0]-G.pan[0])*.22;G.pan[1]+=(c.pan[1]-G.pan[1])*.22;if(Math.abs(c.zoom-G.zoom)<.004&&Math.abs(c.pan[0]-G.pan[0])<.6&&Math.abs(c.pan[1]-G.pan[1])<.6){G.zoom=c.zoom;G.pan=[...c.pan];G.cam=null}}
     const W=cv.clientWidth,H=cv.clientHeight,T=now/1000;const t=tf();const selId=G.sel&&G.sel.id;
-    {const d=devicePixelRatio||1;const nl=Object.values(W3.spr||{}).filter(im=>im.complete&&im.naturalWidth).length+(W3.img.complete&&W3.img.naturalWidth?1:0);const key=[W,H,d,G.zoom,G.pan[0],G.pan[1],selId||"",nl,G.citySig||""].join("|");
+    {const d=devicePixelRatio||1;const nl=Object.values(W3.spr||{}).filter(im=>im.complete&&im.naturalWidth).length+(W3.img.complete&&W3.img.naturalWidth?1:0);const key=[W,H,d,G.zoom,G.pan[0],G.pan[1],selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");
       if(OFF.key!==key){OFF.key=key;OFF.c.width=Math.round(W*d);OFF.c.height=Math.round(H*d);const X=OFF.c.getContext("2d");X.setTransform(d,0,0,d,0,0);drawStatic(X,W,H,t,selId)}
       ctx.globalCompositeOperation="source-over";ctx.drawImage(OFF.c,0,0,W,H)}
     ctx.globalCompositeOperation="lighter";
     // citizens (open tasks) walking their district's streets
-    if(G.cit&&G.cit.length){const dt=Math.min(.1,(now-(G.citT||now))/1000);G.citT=now;const C=WT.cols,Rw=WT.rows;
+    if(!G.focus&&G.cit&&G.cit.length){const dt=Math.min(.1,(now-(G.citT||now))/1000);G.citT=now;const C=WT.cols,Rw=WT.rows;
       for(const z of G.cit){z.t+=dt*z.sp;if(z.t>=1){z.a=z.b;z.t=0;const [c,r]=z.a.split(",").map(Number);const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>(c+x)+","+(r+y)).filter(q=>z.set.has(q));z.b=nb.length?nb[Math.random()*nb.length|0]:z.a}
         const [c1,r1]=z.a.split(",").map(Number),[c2,r2]=z.b.split(",").map(Number);const u=(c1+(c2-c1)*z.t)/C,v=(r1+(r2-r1)*z.t)/Rw;const g=g2a(u,v);const q=M(g[0],g[1]);
         ctx.fillStyle=z.late?"rgba(255,140,60,.95)":"rgba(160,255,235,.9)";const sz=Math.max(1.6,2.2*t.s);ctx.fillRect(q[0]-sz/2,q[1]-sz/2,sz,sz)}}
@@ -684,7 +710,7 @@ function brainInit(){
     const dp=fromDepot();ctx.strokeStyle=hex(W3.gold,.18);ctx.lineWidth=2*t.s;ctx.beginPath();dp.forEach((p,i)=>{const q=M(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();
     const dn=byId("dump");{const [bx,by]=M(108,394);glow(bx,by,(dn&&dn.count?14:7)*t.s*(1+.4*Math.sin(T*5)),W3.gold,dn&&dn.count?1:.5)}
     // fires: blocks under attack burn hard, strained ones smoulder; Needs you burns harder the more waits on you
-    if(G.city)for(const k of G.city.blocks){if(k.st==="ok")continue;const big=k.st==="hit";if(!big&&Math.sin(k.ph*7)<.2)continue;const [x,y]=M(k.x,k.y-k.w*(big?.55:.7));const f=.6+.4*Math.sin(T*(8+k.ph)+k.ph*20);glow(x,y,(big?13:6)*t.s*f,W3.ember,big?.9:.6);if(big&&Math.random()<.012)G.smoke.push([k.x,k.y-k.w*.8,T,k.ph/6.28])}
+    if(G.city)for(const k of (G.focus?(G.minis||[]):G.city.blocks)){if(k.st==="ok")continue;const big=k.st==="hit";if(!big&&Math.sin(k.ph*7)<.2)continue;const [x,y]=M(k.x,k.y-k.w*(big?.55:.7));const f=.6+.4*Math.sin(T*(8+k.ph)+k.ph*20);glow(x,y,(big?13:6)*t.s*f,W3.ember,big?.9:.6);if(big&&Math.random()<.012)G.smoke.push([k.x,k.y-k.w*.8,T,k.ph/6.28])}
     {const n=byId("needs");if(n&&n.count&&n.ip){const [x,y]=M(n.ip[0],n.ip[1]);const c=Math.min(12,n.count);glow(x,y,(40+c*14)*t.s,W3.ember,.16+c*.025+.07*Math.sin(T*(1.4+c*.25)));for(let i=0;i<Math.min(24,c*3);i++){const R=rng3(i*31+7);const px=n.ip[0]+(R()-.5)*n.ip[2]*1.6,py=n.ip[1]+(R()-.5)*n.ip[3]*1.6;const q=M(px,py-(T*30*(1+R())+R()*40)%60);glow(q[0],q[1],(3+R()*4)*t.s,"#ffb347",.8)}}}
     // flares
     if(now>G.spawn){G.spawn=now+650;const ar=G.nodes.filter(n=>(n.kind==="area"||n.id==="needs")&&n.ip);const tot=ar.reduce((s,n)=>s+(n.count||0)+1,0);let r=Math.random()*tot;const a=ar.find(n=>(r-=(n.count||0)+1)<0);if(a)G.fx.push({path:toDist(a),t0:now,dur:2800,col:W3.teal});
@@ -699,7 +725,8 @@ function brainInit(){
     for(const a of G.ash){const y=((a[1]+T*.02*a[2])%1)*H,x=a[0]*W+Math.sin(T*.5+a[3]*9)*12;ctx.fillStyle=`rgba(200,195,185,${.3*a[2]})`;ctx.fillRect(x,y,1.5,1.5)}
     // labels: floating plates with a leader line, like the concept
     const R=[],P=[],PL=[];const mono="ui-monospace,Menlo,Consolas,monospace";
-    G.nodes.forEach((n,i)=>{if(!n.ip){P[i]=[-1e4,-1e4,1,0];return}const [x,y]=M(n.ip[0],n.ip[1]);P[i]=[x,y,1,0];
+    const Fz=G.focus;const showL=n=>Fz?(n.id===Fz||n.parent===Fz||(Fz==="clients"&&n.kind==="client"&&!n.parent)):!n.pin;
+    G.nodes.forEach((n,i)=>{if(!n.ip||!showL(n)){P[i]=[-1e4,-1e4,1,0];R[i]=null;return}const [x,y]=M(n.ip[0],n.ip[1]);P[i]=[x,y,1,0];
       const isN=n.id==="needs";const col=isN?W3.ember:n.id==="dump"?W3.gold:W3.teal;const pin=n.pin;const fs=Math.max(9,Math.round((pin?9.5:12.5)*Math.min(1.25,t.s*1.1)));
       const lab=(n.label.length>(pin?14:20)?n.label.slice(0,pin?13:19)+"…":n.label).toUpperCase();const cnt=n.count!=null?String(n.count):"";
       ctx.font=`700 ${fs}px ${mono}`;const tw=ctx.measureText(lab).width;const cw=cnt?ctx.measureText(cnt).width+9:0;const h=fs+10,w=tw+16+(cnt?cw+6:0);
@@ -712,7 +739,7 @@ function brainInit(){
       if(cnt){const bx=lx+w-cw-5;ctx.fillStyle=n.late?"rgba(255,90,40,.9)":hex(col,.3);ctx.fillRect(bx,ly+4,cw,h-8);ctx.fillStyle="#fff";ctx.fillText(cnt,bx+4.5,ly+h/2+.5)}
       ctx.textBaseline="alphabetic";ctx.globalAlpha=1;
       const ex=(n.ip[2]||20)*t.s,ey=(n.ip[3]||14)*t.s;R[i]=pin?[lx,ly,w,h+lift+6]:[Math.min(lx,x-ex),ly,Math.max(w,2*ex),y+ey-ly]});
-    G.R=R;G.P=P;
+    G.R=R;G.P=P;G.RT=(G.minis||[]).map(m=>{const [x,y]=M(m.x,m.y);const sw=m.w*1.3*t.s;return [x-sw/2,y-sw*.85,sw,sw,m]});
     hud(W,H,T,t,mono);
     G.raf=requestAnimationFrame(frame)}
   function hud(W,H,T,t,mono){const nodes=G.nodes;const dists=nodes.filter(n=>n.kind==="area");const needs=(nodes.find(n=>n.id==="needs")||{}).count||0;const dumpN=(nodes.find(n=>n.id==="dump")||{}).count||0;
@@ -733,8 +760,11 @@ function brainInit(){
   const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
   cv.addEventListener("pointerdown",e=>{G.drag={x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId)});
   cv.addEventListener("pointermove",e=>{if(!G.drag)return;const dx=e.clientX-G.drag.x,dy=e.clientY-G.drag.y;G.drag.moved+=Math.abs(dx)+Math.abs(dy);if(G.zoom>1.01){G.pan[0]+=dx;G.pan[1]+=dy}G.drag.x=e.clientX;G.drag.y=e.clientY});
-  cv.addEventListener("pointerup",e=>{const d=G.drag;G.drag=null;if(d&&d.moved<6){const [x,y]=pt(e);let best=-1,ba=1e12;(G.R||[]).forEach((r,i)=>{if(r&&x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]){const a=r[2]*r[3];if(a<ba){ba=a;best=i}}});G.sel=best>=0?G.nodes[best]:null;brainSide()}});
-  cv.addEventListener("wheel",e=>{e.preventDefault();const z0=G.zoom;G.zoom=Math.max(1,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)));if(G.zoom===1)G.pan=[0,0];else{const [x,y]=pt(e);const W=cv.clientWidth,H=cv.clientHeight;const k=G.zoom/z0;G.pan[0]=(G.pan[0]-(x-W/2))*k+(x-W/2);G.pan[1]=(G.pan[1]-(y-H/2))*k+(y-H/2)}},{passive:false});
+  cv.addEventListener("pointerup",e=>{const d=G.drag;G.drag=null;if(d&&d.moved<6){const [x,y]=pt(e);let best=-1,ba=1e12;(G.R||[]).forEach((r,i)=>{if(r&&x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]){const a=r[2]*r[3];if(a<ba){ba=a;best=i}}});const n=best>=0?G.nodes[best]:null;
+      if(G.focus){const hit=(G.RT||[]).filter(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]).sort((a,b)=>b[4].y-a[4].y)[0];
+        if(hit&&!(n&&n.pin)){G.sel=hit[4].owner;G.only=hit[4].item.id}else if(n){G.sel=n;G.only=null}brainSide();return}
+      G.only=null;G.sel=n;if(n&&n.kind==="area"&&(G.dist||{})[n.id])G.focusOn(n.id);brainSide()}});
+  cv.addEventListener("wheel",e=>{e.preventDefault();G.cam=null;const z0=G.zoom;G.zoom=Math.max(1,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)));if(G.zoom===1)G.pan=[0,0];else{const [x,y]=pt(e);const W=cv.clientWidth,H=cv.clientHeight;const k=G.zoom/z0;G.pan[0]=(G.pan[0]-(x-W/2))*k+(x-W/2);G.pan[1]=(G.pan[1]-(y-H/2))*k+(y-H/2)}},{passive:false});
 }
 
 /* SORT NOW: Jacob's button (2026-12-06: "a button that filters backed logged ideas down right away"). Files waiting dumps (portal + Atlas app) in the page on his plan via sample. Tasks → Supabase, ideas → idea cards, notes → area log. Anything unclear, a photo, or a task action (reply/work/handoff) is left for the next sort run. */
@@ -748,7 +778,7 @@ async function sortNow(){
     const items=[...S.dumps.filter(d=>d.status==="new"&&!d.task_id&&!(d.photos&&d.photos.length)).map(d=>({id:d.id,src:"portal",text:d.text,at:d.at})),
       ...(MI.rows||[]).filter(r=>r.status==="new").map(r=>({id:r.id,src:"app",text:r.text,at:r.at}))].filter(x=>x.text&&x.text.trim()).slice(0,25);
     if(!items.length){SN.msg="Nothing waiting.";return}
-    const cl=sqlRows(await sb("select distinct project from tasks where completed_at is null and project is not null limit 200")).map(r=>r.project).filter(p=>areaOf(p)==="clients");
+    const cl=sqlRows(await sb("select distinct project from tasks where completed_at is null and project is not null limit 200")).map(r=>r.project).filter(p=>areaOf(p)==="clients");CLIENTS.forEach(c=>{if(!cl.includes(c))cl.push(c)});
     const td=NYDATE();
     const prompt=`You sort Jacob's brain dumps into his assistant. Today is ${td} (New York).
 Areas: stores (Jako13 Store merch, Shopify, orders, giveaways), brand (Jako13 YouTube, Shorts, Discord, streams, Outerzone podcast, personal brand), zzx (ZZX Digital business: invoicing, tools, hiring, sales), clients (client companies; project must be one of: ${cl.join(", ")||"LES, RTR"}), drift (Formula Drift, Drift Masters, events, travel), personal (vehicles: G35, Protege, Truck, Van, Trailer -> project = that vehicle name; family, house, truck, G35, health, money, shopping, kids, 3D printing).

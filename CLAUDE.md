@@ -39,7 +39,7 @@ Scheduled runs do the work in the background; Jacob sees it on one phone page (t
 | stores | Stores | Jako13 Store merch, Shopify stores, orders, products, giveaways | Jako13 Store |
 | brand | Socials & brand | Jako13 YouTube, Shorts, Discord, streams, Outerzone podcast, personal brand, collabs | Jako13 |
 | zzx | ZZX business | ZZX Digital itself: invoicing, impact.com, tools, hiring, sales | ZZX Work |
-| clients | Client companies | LES, RTR, Ecumaster/WHP, Tuff Tile/McNally, CM Wheels, Boost Factory, Gorst/Ghost, Strom, RayState, Fass | the client's project |
+| clients | Client companies | every company ZZX works for, each its own project: LES, RTR, CM Wheels, Boost Factory, Ecumaster/WHP, Tuff Tile/McNally, Magnuson, Strom, Fass Motorsports, Gorst/Ghost, RayState, Verkline, Lakeshore (list = portal `CLIENTS`; a new client = a new project name) | the client's project, never `ZZX Work` when one client is named |
 | drift | Drift announcing | Formula Drift, Drift Masters, events, travel, invoices to Drift Games | Drift Announcing |
 | personal | Personal & home | family, house, vehicles, health, money, shopping, kids, admin, 3D printing | Personal (3D print ideas: `3D Prints`; vehicles: their own project `G35`, `Protege`, `Truck`, `Van`, `Trailer`) |
 Not sure? Pick the closest, say why in the card. Ideas go to the area with `kind: idea`.
