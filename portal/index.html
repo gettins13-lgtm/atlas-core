@@ -228,12 +228,22 @@ a{color:var(--teal)}
 .lvl,.sh{letter-spacing:.12em;text-transform:uppercase}
 h2{color:var(--ink)}
 .deny{color:#ff8a66!important;border-color:#5a2a1e!important}.deny:hover{border-color:var(--coral)!important;color:var(--coral)!important}
+.wb{position:fixed;inset:0;z-index:50;background:rgba(3,6,7,.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 12px}
+.wbp{width:min(760px,100%);background:#070b0c;border:1px solid var(--teal);box-shadow:0 0 40px rgba(63,224,200,.15);padding:18px 20px;font-family:var(--mono);position:relative}
+.wbp:before,.wbp:after{content:"";position:absolute;width:14px;height:14px;border-color:var(--teal);border-style:solid}.wbp:before{left:-1px;top:-1px;border-width:2px 0 0 2px}.wbp:after{right:-1px;bottom:-1px;border-width:0 2px 2px 0}
+.wbh{display:flex;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}.wbh b{color:var(--teal)}.wbh .st{color:#ff5a4a}
+.wbt{font-size:19px;line-height:1.35;margin:12px 0 4px;color:var(--ink);font-weight:700;letter-spacing:.01em;text-transform:none}
+.wbs{font-size:10.5px;letter-spacing:.18em;color:var(--teal);text-transform:uppercase;margin:16px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.wbl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}.wbl li{display:flex;gap:10px}.wbl .k{min-width:120px;color:var(--mute);text-transform:uppercase;font-size:11px;letter-spacing:.1em;padding-top:2px}
+.wbl .atk{color:var(--coral);font-weight:700}.wbl .mid{color:var(--amber)}.wbl .okk{color:#5fe39a}
+.wbl .n{color:var(--amber);min-width:22px}
+.wbb{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .treeroot{background:transparent!important;border:1px solid var(--teal)!important;color:var(--teal)!important;border-radius:2px!important;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1><span class="tri">▲</span> ATLAS <span class="sl">// CORE</span></h1><div class="meter" id="meter">Connecting…</div></div>
+  <div class="top"><h1><span class="tri">▲</span> ATLAS <span class="sl">// CORE</span></h1><div style="display:flex;gap:10px;align-items:center"><button type="button" id="wbOpen" style="min-height:26px;padding:0 10px">Briefing</button><div class="meter" id="meter">Connecting…</div></div></div>
   <form class="dump" id="dumpForm">
     <label for="dumpText" style="position:absolute;left:-9999px">Brain dump</label>
     <textarea id="dumpText" placeholder="Dump anything, log food, or ask a question…"></textarea>
@@ -311,8 +321,33 @@ function tasksv(){
   return chips+(T.err?`<p class="notice trouble">${esc(T.err)}</p>`:"")+(body||`<p class="empty">Nothing due. Nice.</p>`)+`<p class="notice">Same list as the Atlas app. Updated ${esc(ago(new Date(T.at).toISOString()))} · <button class="skip" data-t="reload" style="min-height:36px">Refresh</button></p>`;
 }
 
+
+/* WAR BRIEFING (Jacob, 2026-12-07: "a war briefing telling me whats up, similar to what I get in slack that I always forget to read"). Opens on its own once per new brief; header button reopens it. Built from today/brief (headline, top, needs, intel from the Slack task-log, areas) plus live district health and the overnight runs. */
+const WB={open:false};
+function wbSeenKey(){return "wbSeen"}
+function wbHtml(){const b=S.brief||{};const td=TODAY();const rows=(T.rows||[]).filter(r=>!T.done.has(r.id));
+  const sit=AREAS.map(([k,n])=>{const m=rows.filter(r=>areaOf(r.project)===k);const late=m.filter(r=>r.due_date&&r.due_date<td).length;const r=late/Math.max(1,m.length);const st=(r>.25||late>=10)?["atk","UNDER ATTACK"]:late?["mid","STRAINED"]:["okk","HOLDING"];return {n,st,late,open:m.length}}).sort((a,b2)=>b2.late-a.late);
+  const open=S.cards.filter(c=>c.status==="open");const needs=(b.needs&&b.needs.length?b.needs.filter(x=>open.some(c=>c.id===x.card_id)):open.map((c,i)=>({num:i+1,title:c.title,ask:c.ask,area:c.area}))).slice(0,8);
+  const since=Date.now()-18*3600e3;const runs=(S.log||[]).filter(l=>new Date(l.at)>since).slice(0,6);
+  const when=b.at?new Date(b.at).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+  return `<div class="wbp" role="dialog" aria-label="War briefing"><div class="wbh"><span><b>▲ WAR BRIEFING</b> // ${esc(when||"no brief yet")}</span><span class="st">${sit.filter(x=>x.st[0]==="atk").length} UNDER ATTACK · ${open.length} NEED YOU</span></div>
+  <p class="wbt">${esc(b.headline||"No brief written yet today. The morning sweep writes it at 7:40.")}</p>
+  ${(b.top||[]).length?`<p class="wbs">Orders</p><ul class="wbl">${b.top.map((t,i)=>`<li><span class="n">${i+1}.</span><span>${esc(t)}</span></li>`).join("")}</ul>`:""}
+  ${needs.length?`<p class="wbs">Needs you</p><ul class="wbl">${needs.map(x=>`<li><span class="n">${esc(String(x.num))}</span><span>${esc(x.title)}${x.ask?` <small>· ${esc(x.ask)}</small>`:""}</span></li>`).join("")}</ul>`:""}
+  <p class="wbs">Sitrep</p><ul class="wbl">${sit.map(x=>`<li><span class="k">${esc(x.n)}</span><span class="${x.st[0]}">${x.st[1]}</span><span><small>${x.open} open · ${x.late} late${b.areas&&b.areas[AREAS.find(a=>a[1]===x.n)[0]]?" · "+esc(b.areas[AREAS.find(a=>a[1]===x.n)[0]]):""}</small></span></li>`).join("")}</ul>
+  ${(b.intel||[]).length?`<p class="wbs">Intel from your other tasks</p><ul class="wbl">${b.intel.slice(0,6).map(t=>`<li><span class="n">›</span><span>${linkify(typeof t==="string"?t:(t.text||""))}</span></li>`).join("")}</ul>`:""}
+  ${runs.length?`<p class="wbs">Overnight</p><ul class="wbl">${runs.map(l=>`<li><span class="k">${esc(String(l.job||"").toUpperCase())}</span><span><small>${esc(new Date(l.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}${l.note?" · "+esc(String(l.note).slice(0,90)):""}</small></span></li>`).join("")}</ul>`:""}
+  <div class="wbb">${S.tts?`<button type="button" data-wb="say">Read it to me</button>`:""}<button type="button" class="ok" data-wb="needs">Open Needs you</button><button type="button" data-wb="close">Got it</button></div></div>`}
+function wbShow(){let el=$("wb");if(!el){el=document.createElement("div");el.id="wb";el.className="wb";document.body.appendChild(el)}el.innerHTML=wbHtml();WB.open=true}
+function wbClose(){const el=$("wb");if(el)el.remove();WB.open=false;try{localStorage.setItem(wbSeenKey(),(S.brief&&S.brief.at)||"x")}catch(_){}}
+function wbMaybe(){if(WB.open){const el=$("wb");if(el)el.innerHTML=wbHtml();return}if(!S.brief||!S.brief.at||T.rows==null)return;let seen="";try{seen=localStorage.getItem(wbSeenKey())||""}catch(_){}if(seen!==S.brief.at&&S.brief.date===TODAY())wbShow()}
+document.addEventListener("click",async e=>{if(e.target.id==="wbOpen"){wbShow();return}const b=e.target.closest("[data-wb]");if(!b){if(e.target.id==="wb")wbClose();return}const a=b.dataset.wb;
+  if(a==="close")wbClose();if(a==="needs"){wbClose();location.hash="needs"}
+  if(a==="say"&&S.tts){const bb=S.brief||{};const el=$("wb");const txt=[bb.headline,...(bb.top||[]).map((t,i)=>"Order "+(i+1)+". "+t),...[...el.querySelectorAll(".wbl li")].slice(0,0).map(x=>x.innerText)].concat([...el.querySelectorAll(".wbs")].some(x=>x.textContent==="Sitrep")?[...el.querySelectorAll(".wbl .atk")].map(x=>x.parentElement.querySelector(".k").textContent+" is under attack"):[]).join(". ").slice(0,1990);try{await S.tts.speak(txt)}catch(_){}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&WB.open)wbClose()});
+
 function render(){
-  const v=view();document.body.dataset.v=v;
+  const v=view();document.body.dataset.v=v;setTimeout(wbMaybe,0);
   for(const a of document.querySelectorAll("#tabs a"))a.setAttribute("aria-current",a.dataset.v===v?"page":"false");
   const open=S.cards.filter(c=>c.status==="open");
   $("badge").hidden=!open.length;$("badge").textContent=open.length;
@@ -555,7 +590,7 @@ function lay3d(N){
     const blocked=x<18||x>1006||(x>395&&x<640&&y<350)||(x<285&&y>372);if(!blocked)cells.push({c,r,x,y,w,own:null})}
   const at={};cells.forEach(k=>at[k.c+","+k.r]=k);
   const areas=N.filter(n=>n.kind==="area"),subsOf=id=>N.filter(n=>n.kind==="client"&&(n.parent||"clients")===id),ny=N.find(n=>n.id==="needs");
-  const want=n=>Math.round(4+Math.sqrt((n.count||0)+2*(n.cards||0))*1.6);
+  const want=n=>Math.round(3+((n.count||0)+2*(n.cards||0))*.5);
   const ents=[];
   areas.forEach(n=>{const sb=subsOf(n.id);const ownW=n.id==="clients"&&sb.length?0:want(n.own!=null?Object.assign({},n,{count:n.own}):n);const w=ownW+sb.reduce((s,k)=>s+Math.max(2,want(k)),0);ents.push({n,w,ownW,seed:WT.seeds[n.id]})});
   if(ny)ents.push({n:ny,w:Math.round(2+(ny.count||0)*1.5),seed:WT.seeds.needs});
@@ -584,6 +619,12 @@ function lay3d(N){
   for(const k of cells){if(!k.own)continue;const nb=(a,b)=>{const o=at[(k.c+a)+","+(k.r+b)];return o&&o.own===k.own};
     if(!nb(0,-1))segs.push([corner(k.c,k.r),corner(k.c+1,k.r),k.own]);if(!nb(0,1))segs.push([corner(k.c,k.r+1),corner(k.c+1,k.r+1),k.own]);
     if(!nb(-1,0))segs.push([corner(k.c,k.r),corner(k.c,k.r+1),k.own]);if(!nb(1,0))segs.push([corner(k.c+1,k.r),corner(k.c+1,k.r+1),k.own])}
+  const cz=[];const cornersOf={};for(const k of cells){if(!k.own)continue;const key=k.sub||k.own;const S2=cornersOf[key]=cornersOf[key]||new Set();[[0,0],[1,0],[0,1],[1,1]].forEach(([a,b])=>S2.add((k.c+a)+","+(k.r+b)))}
+  const pop=[];for(const n of N){const key=n.id;if(!cornersOf[key])continue;const own=n.own!=null?n.own:(n.kind==="area"&&N.some(m=>m.parent===n.id||(n.id==="clients"&&m.kind==="client"&&!m.parent))?0:(n.count||0));const late=n.own!=null?(n.ownLate||0):(n.late||0);if(own>0)pop.push([key,own,late])}
+  const tp=pop.reduce((a,x)=>a+x[1],0),capC=420,sc=tp>capC?capC/tp:1;
+  for(const [key,cnt,late] of pop){const cs=[...cornersOf[key]];const R=rng3(hash3("cz"+key));const nC=Math.max(1,Math.round(cnt*sc)),nL=Math.round(late*sc);
+    for(let i=0;i<nC;i++){const a=cs[R()*cs.length|0];cz.push({key,set:cornersOf[key],a,b:a,t:1,sp:.25+R()*.5,late:i<nL})}}
+  G.cit=cz;
   G.city={blocks,segs};G.citySig=blocks.length+":"+blocks.map(b=>b.st[0]).join("")+":"+segs.length+":"+N.map(n=>n.id+(n.count||0)).join(",");
   const box=ks=>{if(!ks.length)return null;const xs=ks.map(k=>k.x),ys=ks.map(k=>k.y);const cx=xs.reduce((a,b)=>a+b)/xs.length,cy=ys.reduce((a,b)=>a+b)/ys.length;return [cx,cy,Math.max(18,(Math.max(...xs)-Math.min(...xs))/2+14),Math.max(10,(Math.max(...ys)-Math.min(...ys))/2+10)]};
   N.forEach(n=>{n.p=n.p||[0,0,0];const e=ents.find(f=>f.n===n);if(e)n.ip=box(e.got);
@@ -632,6 +673,11 @@ function brainInit(){
       if(OFF.key!==key){OFF.key=key;OFF.c.width=Math.round(W*d);OFF.c.height=Math.round(H*d);const X=OFF.c.getContext("2d");X.setTransform(d,0,0,d,0,0);drawStatic(X,W,H,t,selId)}
       ctx.globalCompositeOperation="source-over";ctx.drawImage(OFF.c,0,0,W,H)}
     ctx.globalCompositeOperation="lighter";
+    // citizens (open tasks) walking their district's streets
+    if(G.cit&&G.cit.length){const dt=Math.min(.1,(now-(G.citT||now))/1000);G.citT=now;const C=WT.cols,Rw=WT.rows;
+      for(const z of G.cit){z.t+=dt*z.sp;if(z.t>=1){z.a=z.b;z.t=0;const [c,r]=z.a.split(",").map(Number);const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>(c+x)+","+(r+y)).filter(q=>z.set.has(q));z.b=nb.length?nb[Math.random()*nb.length|0]:z.a}
+        const [c1,r1]=z.a.split(",").map(Number),[c2,r2]=z.b.split(",").map(Number);const u=(c1+(c2-c1)*z.t)/C,v=(r1+(r2-r1)*z.t)/Rw;const g=g2a(u,v);const q=M(g[0],g[1]);
+        ctx.fillStyle=z.late?"rgba(255,140,60,.95)":"rgba(160,255,235,.9)";const sz=Math.max(1.6,2.2*t.s);ctx.fillRect(q[0]-sz/2,q[1]-sz/2,sz,sz)}}
     // tower core pulse; faster with live runs
     const live=liveJobs();G.live=live;const [cx,cy]=M(WT.core[0],WT.core[1]);glow(cx,cy,(live.length?46:30)*t.s*(1+.25*Math.sin(T*(live.length?8:2))),W3.teal,.8);
     // depot rail: faint path over the water + beacon
