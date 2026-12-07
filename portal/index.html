@@ -639,7 +639,7 @@ function lay3d(N){
     if(!nb(-1,0))segs.push([corner(k.c,k.r),corner(k.c,k.r+1),k.own]);if(!nb(1,0))segs.push([corner(k.c+1,k.r),corner(k.c+1,k.r+1),k.own])}
   const cz=[];const cornersOf={};for(const k of cells){if(!k.own)continue;const key=k.sub||k.own;const S2=cornersOf[key]=cornersOf[key]||new Set();[[0,0],[1,0],[0,1],[1,1]].forEach(([a,b])=>S2.add((k.c+a)+","+(k.r+b)))}
   const pop=[];for(const n of N){const key=n.id;if(!cornersOf[key])continue;const own=n.own!=null?n.own:(n.kind==="area"&&N.some(m=>m.parent===n.id||(n.id==="clients"&&m.kind==="client"&&!m.parent))?0:(n.count||0));const late=n.own!=null?(n.ownLate||0):(n.late||0);if(own>0)pop.push([key,own,late])}
-  const tp=pop.reduce((a,x)=>a+x[1],0),capC=420,sc=tp>capC?capC/tp:1;
+  const tp=pop.reduce((a,x)=>a+x[1],0),capC=220,sc=tp>capC?capC/tp:1;
   for(const [key,cnt,late] of pop){const cs=[...cornersOf[key]];const R=rng3(hash3("cz"+key));const nC=Math.max(1,Math.round(cnt*sc)),nL=Math.round(late*sc);
     for(let i=0;i<nC;i++){const a=cs[R()*cs.length|0];cz.push({key,set:cornersOf[key],a,b:a,t:1,sp:.25+R()*.5,late:i<nL})}}
   G.cit=cz;
@@ -655,9 +655,9 @@ function lay3d(N){
   return N}
 function brainInit(){
   const cv=$("g3");G.cv=cv;const ctx=cv.getContext("2d");
-  const size=()=>{const w=cv.clientWidth;const h=Math.round(w*683/1024);const d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.height=h+"px";ctx.setTransform(d,0,0,d,0,0)};size();addEventListener("resize",size);
-  if(!W3.img){W3.img=new Image();W3.img.src="assets/war-base.jpg";W3.spr={};for(const st of ["ok","mid","hit"])for(const v of ["a","b"]){const im=new Image();im.src=`assets/blk-${st}-${v}.png`;W3.spr[st+"-"+v]=im}}
-  if(!G.initW2){G.initW2=1;G.zoom=1;G.pan=[0,0];G.fx=[];G.spawn=0;G.ash=Array.from({length:120},()=>[Math.random(),Math.random(),Math.random()*.6+.2,Math.random()]);G.smoke=[]}
+  const size=()=>{const w=cv.clientWidth;const h=Math.round(w*683/1024);const d=Math.min(1.25,devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.height=h+"px";ctx.setTransform(d,0,0,d,0,0)};size();addEventListener("resize",size);
+  if(!W3.img){W3.img=new Image();W3.img.src="assets/war-base.webp";W3.spr={};for(const st of ["ok","mid","hit"])for(const v of ["a","b"]){const im=new Image();im.src=`assets/blk-${st}-${v}.webp`;W3.spr[st+"-"+v]=im}}
+  if(!G.initW2){G.initW2=1;G.zoom=1;G.pan=[0,0];G.fx=[];G.spawn=0;G.ash=Array.from({length:50},()=>[Math.random(),Math.random(),Math.random()*.6+.2,Math.random()]);G.smoke=[]}
   const tf=()=>{const W=cv.clientWidth,H=cv.clientHeight;const s=Math.min(W/1024,H/683)*G.zoom;return {s,ox:(W-1024*s)/2+G.pan[0],oy:(H-683*s)/2+G.pan[1]}};
   const M=(x,y)=>{const t=tf();return [t.ox+x*t.s,t.oy+y*t.s]};
   const hex=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
@@ -709,7 +709,7 @@ function brainInit(){
     if(document.hidden||now-(G.lastF||0)<32){G.raf=requestAnimationFrame(frame);return}G.lastF=now;
     if(G.cam){const c=G.cam;G.zoom+=(c.zoom-G.zoom)*.45;G.pan[0]+=(c.pan[0]-G.pan[0])*.45;G.pan[1]+=(c.pan[1]-G.pan[1])*.45;if(Math.abs(c.zoom-G.zoom)<.004&&Math.abs(c.pan[0]-G.pan[0])<.6&&Math.abs(c.pan[1]-G.pan[1])<.6){G.zoom=c.zoom;G.pan=[...c.pan];G.cam=null}}
     const W=cv.clientWidth,H=cv.clientHeight,T=now/1000;const t=tf();const selId=G.sel&&G.sel.id;
-    {const d=devicePixelRatio||1;const nl=Object.values(W3.spr||{}).filter(im=>im.complete&&im.naturalWidth).length+(W3.img.complete&&W3.img.naturalWidth?1:0);const key=[W,H,d,G.zoom,G.pan[0],G.pan[1],selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");
+    {const d=Math.min(1.25,devicePixelRatio||1);const nl=Object.values(W3.spr||{}).filter(im=>im.complete&&im.naturalWidth).length+(W3.img.complete&&W3.img.naturalWidth?1:0);const key=[W,H,d,G.zoom,G.pan[0],G.pan[1],selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");
       const moving=G.cam||G.drag&&G.drag.moved>3||now-(G.wheelT||0)<180;const camOnly=OFF.key&&OFF.base===[W,H,d,selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");
       ctx.globalCompositeOperation="source-over";
       if(OFF.key!==key&&moving&&camOnly){const k=t.s/OFF.t.s;ctx.fillStyle="#0b0d0e";ctx.fillRect(0,0,W,H);ctx.drawImage(OFF.c,t.ox-OFF.t.ox*k,t.oy-OFF.t.oy*k,W*k,H*k)}
