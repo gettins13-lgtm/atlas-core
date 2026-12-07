@@ -271,7 +271,12 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
 const view=()=>{const h=location.hash.slice(1);return["map","brain","home","needs","tasks","day","today","plan","areas","log"].includes(h)?h:"map"};
 const OPEN=["open","note","approved","skipped","did","denied"];
-const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
+const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Protege":"personal","Truck":"personal","Van":"personal","Trailer":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
+// Jacob's team for Delegate (Jacob, 2026-12-07: "ryan is on ads work and kyle is on socials"); Slack ids in rules/team.md
+const TEAM=[["ryan","Ryan","ads"],["kyle","Kyle","socials"]];
+// Personal > Vehicles (Jacob, 2026-12-07): each vehicle is its own sub-section, matched by task project or by name in the task
+const VEH=[["G35",/\bg35\b/i],["Protege",/\bprot[eé]g[eé]\b/i],["Truck",/\btruck\b/i],["Van",/\bvan\b/i],["Trailer",/\btrailer\b/i]];
+const vehOf=r=>{for(const [v,re] of VEH)if(r.project===v||re.test(r.content||""))return v;return null};
 const areaOf=p=>PROJ[p]||(p?"clients":"personal");
 const T={rows:null,err:"",busy:false,filter:"all",at:0,done:new Set()};
 const ymd=d=>d.toLocaleDateString("en-CA");
@@ -420,6 +425,7 @@ function mapv(){
     const fo=a.focus||null;const FL={main:"Main quest",side:"Side quest",maintenance:"Maintenance"};
     return `<button class="seg${fo&&fo.rag?" rag-"+esc(fo.rag):""}" data-seg="${k}">${fo?`<div class="fo"><i class="rag ${esc(fo.rag||"")}"></i>${esc(FL[fo.level]||fo.level||"")}${fo.rag_why?` · ${esc(fo.rag_why)}`:""}</div>`:""}<div class="sh"><b>${esc(n)}</b><span class="lvl" title="${LV[lvl]}">${[0,1,2,3].map(i=>`<i${i<=lvl?' class="on"':""}></i>`).join("")}</span></div>
       <div class="sn"><span><b>${a.open??mine.length}</b>open</span><span class="${late?"r":""}"><b>${late}</b>late</span><span><b>${today}</b>today</span><span class="${cards?"y":""}"><b>${cards}</b>for you</span></div>
+      ${k==="personal"?`<p class="sl">Vehicles: ${VEH.map(([v])=>{const n2=mine.filter(r=>vehOf(r)===v).length;return esc(v)+(n2?" "+n2:"")}).join(" · ")}</p>`:""}
       ${m&&m.rev7!=null?`<p class="sl">$${Math.round(+m.rev7||0).toLocaleString()} this week · MTD $${Math.round(+m.mtd||0).toLocaleString()} of $${Math.round(+m.target||0).toLocaleString()}</p>`:""}
       <p class="sl">${lg?`${esc(String(lg.what||"").slice(0,90))} <small>${esc(ago(lg.at))}</small>`:"No activity logged yet."}</p>
       ${filed?`<p class="sf">+${filed} filed today</p>`:""}</button>`}).join("");
@@ -483,6 +489,13 @@ function brainData(){
       cards.forEach(c=>{if(!hostOf(c))loose.push(c)});
       A.items=[...loose.map(cardItem),...names.map(cn=>({t:cn,sub:by[cn].length+" open"}))];
       if(loose.length)link(k,"needs",1,{gold:1});
+    }else if(k==="personal"){
+      const vb={};VEH.forEach(([v])=>vb[v]=[]);const rest=[];mine.forEach(r=>{const v=vehOf(r);(v?vb[v]:rest).push(r)});A.own=rest.length;A.ownLate=rest.filter(r=>r.due_date&&r.due_date<td).length;
+      const vc=c=>{const t=c.title+" "+(c.body||"");const f=VEH.find(([v,re])=>re.test(t));return f?f[0]:null};
+      VEH.forEach(([v],vi)=>{const t=vi/VEH.length*Math.PI*2;const cp=[pos[0]+Math.cos(t)*110,YC,pos[2]+Math.sin(t)*110];const cc=cards.filter(c=>vc(c)===v);const l2=vb[v].filter(r=>r.due_date&&r.due_date<td).length;
+        const C=add("vh_"+v,v,"client",cp,{col,parent:"personal",count:vb[v].length,late:l2,cards:cc.length,info:`Vehicle · ${vb[v].length} open · ${l2} late · ${cc.length} waiting for you`});C.items=[...cc.map(cardItem),...vb[v].map(taskItem)];link(k,C.id,1.5);if(cc.length)link(C.id,"needs",1,{gold:1})});
+      const lc=cards.filter(c=>!vc(c));A.items=[...lc.map(cardItem),...VEH.map(([v])=>({t:"Vehicle: "+v,sub:vb[v].length+" open"})),...rest.map(taskItem)];
+      if(cards.length)link(k,"needs",1,{gold:1});
     }else{
       A.items=[...cards.map(cardItem),...((fo&&fo.keepalive)||[]).map(t=>({t:typeof t==="string"?t:(t.what||t.title||""),sub:"Keep-alive this week"})),...mine.map(taskItem)];
       if(cards.length)link(k,"needs",1,{gold:1});
@@ -504,18 +517,21 @@ function brainSide(){const box=$("g3i");if(!box)return;const n=G.sel;
   if(!n){box.innerHTML=`<h3>Click a district</h3><p class="why">Each district is a section; clients each have their own. Click one to see what's in it.</p>`;return}
   const it=n.items||[];
   box.innerHTML=`<div class="g3s" style="border-color:${n.col}"><h3>${esc(n.label)}${n.count!=null?` <span class="why">${n.count}</span>`:""}</h3><p class="why">${esc(n.info||"")}</p>
-  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button><button class="ta deny" data-ta="wont" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: stop it in the Atlas app"':""}>Won't do</button></div>${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
-  ${n.kind==="area"||n.kind==="client"?`<p><a class="dbtn" href="#tasks" data-g3t="${esc(n.kind==="client"?"clients":n.id)}">Open in Tasks</a></p>`:n.id==="needs"?`<p><a class="dbtn" href="#needs">Open Needs you</a></p>`:""}</div>`}
+  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button><button class="ta" data-ta="dele" data-tid="${esc(x.id)}">Delegate</button><button class="ta deny" data-ta="wont" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: stop it in the Atlas app"':""}>Won't do</button></div>${G.dele===x.id?`<div class="tacts">${TEAM.map(([k,n,r])=>`<button class="ta pri" data-ta="dg_${k}" data-tid="${esc(x.id)}">${esc(n)} · ${esc(r)}</button>`).join("")}</div>`:""}${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
+  ${n.kind==="area"||n.kind==="client"?`<p><a class="dbtn" href="#tasks" data-g3t="${esc(n.kind==="client"?(n.parent||"clients"):n.id)}">Open in Tasks</a></p>`:n.id==="needs"?`<p><a class="dbtn" href="#needs">Open Needs you</a></p>`:""}</div>`}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-g3t]");if(a)T.filter=a.dataset.g3t});
 function g3Task(id){for(const n of G.nodes)for(const x of n.items||[])if(x.id===id)return {x,n};return null}
 async function g3Ask(id,ask,note){const f=g3Task(id);if(!f||!S.db)return;const r=(T.rows||[]).find(t=>t.id===id)||{};
-  const words={work:"Atlas, work on this task",handoff:"Hand this task to the right Claude project or area agent",reply:"Reply on this task"}[ask];
+  const tm=ask==="delegate"?TEAM.find(x=>x[0]===note):null;if(tm)note=null;
+  const words={work:"Atlas, work on this task",handoff:"Hand this task to the right Claude project or area agent",reply:"Reply on this task",delegate:tm?`Delegate this task to ${tm[1]} (${tm[2]}) on Slack`:"Delegate this task"}[ask];
   const did="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  try{await S.db.doc("dumps/"+did).set({text:`${words}: ${f.x.t}${note?"\nJacob: "+note:""}`,at:new Date().toISOString(),status:"new",task_id:id,ask,note:note||null,task:{content:f.x.t,project:r.project||null,due_date:r.due_date||null},area:f.n.kind==="client"?"clients":(AREAS.some(a=>a[0]===f.n.id)?f.n.id:null)});
-    G.sent[id]={work:"Atlas will work on it at the next run.",handoff:"Handed off. Atlas routes it at the next run.",reply:"Reply sent. Atlas picks it up at the next run."}[ask]}catch(_){G.sent[id]="Couldn't send that. Try again."}
-  G.reply=null;brainSide()}
+  try{await S.db.doc("dumps/"+did).set({text:`${words}: ${f.x.t}${note?"\nJacob: "+note:""}`,at:new Date().toISOString(),status:"new",task_id:id,ask,note:note||null,to:tm?tm[0]:null,task:{content:f.x.t,project:r.project||null,due_date:r.due_date||null,description:r.description||null},area:f.n.kind==="client"?(f.n.parent||"clients"):(AREAS.some(a=>a[0]===f.n.id)?f.n.id:null)});
+    G.sent[id]={work:"Atlas will work on it at the next run.",handoff:"Handed off. Atlas routes it at the next run.",reply:"Reply sent. Atlas picks it up at the next run.",delegate:tm?`Atlas drafts the Slack message to ${tm[1]} at the next run. You approve it before it goes.`:""}[ask]}catch(_){G.sent[id]="Couldn't send that. Try again."}
+  G.reply=null;G.dele=null;brainSide()}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-ta]");if(!b)return;const id=b.dataset.tid,a=b.dataset.ta;
   if(a==="done"){b.disabled=true;await completeTask(id);G.sent[id]="Done.";brainSide();return}
+  if(a==="dele"){G.dele=G.dele===id?null:id;brainSide();return}
+  if(a.startsWith("dg_")){b.disabled=true;g3Ask(id,"delegate",a.slice(3));return}
   if(a==="wont"){b.disabled=true;await completeTask(id,"wont-do");G.sent[id]="Won't do. Closed for good.";brainSide();return}
   if(a==="reply"){G.reply=G.reply===id?null:id;brainSide();const i=document.querySelector(`[data-trep="${CSS.escape(id)}"] input`);if(i)i.focus();return}
   g3Ask(id,a)});
@@ -538,10 +554,10 @@ function lay3d(N){
   for(let r=0;r<Rw;r++)for(let c=0;c<C;c++){const [x,y]=g2a((c+.5)/C,(r+.5)/Rw);const [x2]=g2a((c+1.5)/C,(r+.5)/Rw);const w=x2-x;
     const blocked=x<18||x>1006||(x>395&&x<640&&y<350)||(x<285&&y>372);if(!blocked)cells.push({c,r,x,y,w,own:null})}
   const at={};cells.forEach(k=>at[k.c+","+k.r]=k);
-  const areas=N.filter(n=>n.kind==="area"),clients=N.filter(n=>n.kind==="client"),ny=N.find(n=>n.id==="needs");
+  const areas=N.filter(n=>n.kind==="area"),subsOf=id=>N.filter(n=>n.kind==="client"&&(n.parent||"clients")===id),ny=N.find(n=>n.id==="needs");
   const want=n=>Math.round(4+Math.sqrt((n.count||0)+2*(n.cards||0))*1.6);
   const ents=[];
-  areas.forEach(n=>{let w=n.id==="clients"&&clients.length?clients.reduce((s,k)=>s+Math.max(2,want(k)),0):want(n);ents.push({n,w,seed:WT.seeds[n.id]})});
+  areas.forEach(n=>{const sb=subsOf(n.id);const ownW=n.id==="clients"&&sb.length?0:want(n.own!=null?Object.assign({},n,{count:n.own}):n);const w=ownW+sb.reduce((s,k)=>s+Math.max(2,want(k)),0);ents.push({n,w,ownW,seed:WT.seeds[n.id]})});
   if(ny)ents.push({n:ny,w:Math.round(2+(ny.count||0)*1.5),seed:WT.seeds.needs});
   // extra sections: seed on the free spot farthest from every other seed
   ents.filter(e=>!e.seed).forEach(e=>{let best=null,bd=-1;for(const k of cells){const d=Math.min(...ents.filter(f=>f.seed).map(f=>Math.hypot(f.seed[0]-k.x,(f.seed[1]-k.y)*1.6)));if(d>bd){bd=d;best=k}}e.seed=[best.x,best.y]});
@@ -554,12 +570,12 @@ function lay3d(N){
       for(const k of cand){const d=dist(k,e.seed);if(d<bd){bd=d;best=k}}
       if(best){best.own=e.n.id;e.got.push(best);any=1}}
     if(!any)break}
-  // split the clients district into one piece per client, in growth order; each piece takes that client's health
-  const own2={};const ce=ents.find(e=>e.n.id==="clients");
-  if(ce&&clients.length){const tw=clients.reduce((s,k)=>s+Math.max(2,want(k)),0);let i=0;clients.forEach((k,ci)=>{const m=ci===clients.length-1?ce.got.length-i:Math.max(1,Math.round(Math.max(2,want(k))*ce.got.length/tw));ce.got.slice(i,i+m).forEach(x=>{x.sub=k.id});i+=m})}
+  // split a district with sub-sections (clients, Personal's vehicles) in growth order: the area's own part first (round its seed), then one piece per sub-section with that sub's health
+  for(const ce of ents){const sb=subsOf(ce.n.id);if(!sb.length)continue;const tw=ce.ownW+sb.reduce((s,k)=>s+Math.max(2,want(k)),0);let i=Math.round(ce.ownW*ce.got.length/tw);
+    sb.forEach((k,ci)=>{const m=ci===sb.length-1?ce.got.length-i:Math.max(1,Math.round(Math.max(2,want(k))*ce.got.length/tw));ce.got.slice(i,i+m).forEach(x=>{x.sub=k.id});i+=m})}
   const byId={};N.forEach(n=>byId[n.id]=n);
   const blocks=[];
-  for(const e of ents)for(const k of e.got){const o=k.sub?byId[k.sub]:e.n;const R=rng3(hash3(k.c+"/"+k.r));const roll=R();
+  for(const e of ents)for(const k of e.got){const o=k.sub?byId[k.sub]:(e.n.own!=null?Object.assign({},e.n,{count:e.n.own,late:e.n.ownLate||0}):e.n);const R=rng3(hash3(k.c+"/"+k.r));const roll=R();
     let st="ok";if(e.n.id==="needs"){const p=Math.min(1,(e.n.count||0)/6);st=(e.n.count||0)?(roll<p?"hit":"mid"):"ok"}else{const h=health3(o.count||0,o.late||0);st=roll<h.hit?"hit":roll<h.hit+h.mid?"mid":"ok"}
     blocks.push({x:k.x,y:k.y,w:k.w,st,v:R()<.5?"a":"b",own:e.n.id,sub:k.sub||null,ph:R()*6.28})}
   blocks.sort((a,b)=>a.y-b.y);
@@ -568,7 +584,7 @@ function lay3d(N){
   for(const k of cells){if(!k.own)continue;const nb=(a,b)=>{const o=at[(k.c+a)+","+(k.r+b)];return o&&o.own===k.own};
     if(!nb(0,-1))segs.push([corner(k.c,k.r),corner(k.c+1,k.r),k.own]);if(!nb(0,1))segs.push([corner(k.c,k.r+1),corner(k.c+1,k.r+1),k.own]);
     if(!nb(-1,0))segs.push([corner(k.c,k.r),corner(k.c,k.r+1),k.own]);if(!nb(1,0))segs.push([corner(k.c+1,k.r),corner(k.c+1,k.r+1),k.own])}
-  G.city={blocks,segs};
+  G.city={blocks,segs};G.citySig=blocks.length+":"+blocks.map(b=>b.st[0]).join("")+":"+segs.length+":"+N.map(n=>n.id+(n.count||0)).join(",");
   const box=ks=>{if(!ks.length)return null;const xs=ks.map(k=>k.x),ys=ks.map(k=>k.y);const cx=xs.reduce((a,b)=>a+b)/xs.length,cy=ys.reduce((a,b)=>a+b)/ys.length;return [cx,cy,Math.max(18,(Math.max(...xs)-Math.min(...xs))/2+14),Math.max(10,(Math.max(...ys)-Math.min(...ys))/2+10)]};
   N.forEach(n=>{n.p=n.p||[0,0,0];const e=ents.find(f=>f.n===n);if(e)n.ip=box(e.got);
     if(n.kind==="client"){n.ip=box(cells.filter(k=>k.sub===n.id));n.pin=1}
@@ -583,7 +599,8 @@ function brainInit(){
   const tf=()=>{const W=cv.clientWidth,H=cv.clientHeight;const s=Math.min(W/1024,H/683)*G.zoom;return {s,ox:(W-1024*s)/2+G.pan[0],oy:(H-683*s)/2+G.pan[1]}};
   const M=(x,y)=>{const t=tf();return [t.ox+x*t.s,t.oy+y*t.s]};
   const hex=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
-  const glow=(x,y,r,col,a=1)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,hex(col,.9*a));g.addColorStop(.35,hex(col,.35*a));g.addColorStop(1,hex(col,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
+  const GL={};const glowImg=col=>{if(GL[col])return GL[col];const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,hex(col,.9));g.addColorStop(.35,hex(col,.35));g.addColorStop(1,hex(col,0));x.fillStyle=g;x.fillRect(0,0,64,64);return GL[col]=c};
+  const glow=(x,y,r,col,a=1)=>{if(r<=0||a<=0)return;const pa=ctx.globalAlpha;ctx.globalAlpha=pa*Math.min(1,a);ctx.drawImage(glowImg(col),x-r,y-r,2*r,2*r);ctx.globalAlpha=pa};
   const bez=(a,c,b,n=32)=>{const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return o};
   const along=(pts,t)=>{const f=Math.max(0,Math.min(.9999,t))*(pts.length-1),i=f|0,r=f-i,a=pts[i],b=pts[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]};
   const byId=id=>G.nodes.find(n=>n.id===id);
@@ -592,20 +609,29 @@ function brainInit(){
   const toNeeds=n=>{const t=byId("needs");if(!t)return null;const [x,y]=n.ip;return bez([x,y],[(x+t.ip[0])/2,Math.max(y,t.ip[1])+30],[t.ip[0],t.ip[1]])};
   const fromDepot=()=>bez([WT.depot[0]+40,WT.depot[1]-12],[330,350],WT.hub);
   G.comet=(area,text)=>{const a=byId(area);const d=fromDepot();const path=a&&a.ip?[...d,...toDist(a).slice(1)]:d;G.fx.push({path,t0:performance.now(),dur:a?4600:2400,col:"#fff2c0",text:text?String(text).slice(0,34):"",big:1})};
-  function frame(now){if(!document.body.contains(cv)){cancelAnimationFrame(G.raf);return}
-    const W=cv.clientWidth,H=cv.clientHeight,T=now/1000;const t=tf();const selId=G.sel&&G.sel.id;
-    ctx.fillStyle="#0b0d0e";ctx.fillRect(0,0,W,H);
-    if(W3.img.complete&&W3.img.naturalWidth)ctx.drawImage(W3.img,t.ox,t.oy,1024*t.s,683*t.s);
+  // PERF (Jacob, 2026-12-07 "seems laggy"): the table, borders, buildings and selection never move between frames, so they are drawn once into an offscreen layer and re-drawn only when the data, size, zoom, pan or selection change. Each frame then copies that one bitmap and draws only the moving lights.
+  const OFF={c:document.createElement("canvas"),key:""};
+  function drawStatic(X,W,H,t,selId){X.globalCompositeOperation="source-over";X.shadowBlur=0;
+    X.fillStyle="#0b0d0e";X.fillRect(0,0,W,H);
+    if(W3.img.complete&&W3.img.naturalWidth)X.drawImage(W3.img,t.ox,t.oy,1024*t.s,683*t.s);
     // the city: glowing district borders on the ground, then every block back to front (intact, strained or under attack)
-    if(G.city){ctx.save();ctx.globalCompositeOperation="lighter";ctx.lineCap="round";
-      for(const [p,q,o] of G.city.segs){const A=M(p[0],p[1]),B=M(q[0],q[1]);const col=o==="needs"?W3.ember:W3.teal;const sel=selId===o;ctx.strokeStyle=hex(col,sel?.95:.6);ctx.lineWidth=(sel?2.6:1.6)*Math.max(.7,t.s);ctx.shadowColor=col;ctx.shadowBlur=sel?14:8;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()}
-      ctx.restore();
-      for(const k of G.city.blocks){const im=W3.spr[k.st+"-"+k.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=k.w*1.38*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(k.x,k.y);ctx.drawImage(im,x-sw/2,y-sh*.78,sw,sh)}}
+    if(G.city){X.save();X.globalCompositeOperation="lighter";X.lineCap="round";
+      for(const [p,q,o] of G.city.segs){const A=M(p[0],p[1]),B=M(q[0],q[1]);const col=o==="needs"?W3.ember:W3.teal;const sel=selId===o;X.strokeStyle=hex(col,sel?.95:.6);X.lineWidth=(sel?2.6:1.6)*Math.max(.7,t.s);X.shadowColor=col;X.shadowBlur=sel?14:8;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
+      X.restore();
+      for(const k of G.city.blocks){const im=W3.spr[k.st+"-"+k.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=k.w*1.38*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(k.x,k.y);X.drawImage(im,x-sw/2,y-sh*.78,sw,sh)}}
     // dim everything but the picked district
-    if(selId){const n=byId(selId);if(n&&n.ip){ctx.save();ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.rect(0,0,W,H);const [x,y]=M(n.ip[0],n.ip[1]);ctx.ellipse(x,y,n.ip[2]*t.s*1.15,n.ip[3]*t.s*1.25,0,0,7,true);ctx.fill("evenodd");ctx.restore()}}
-    ctx.globalCompositeOperation="lighter";
+    if(selId){const n=byId(selId);if(n&&n.ip){X.save();X.fillStyle="rgba(0,0,0,.42)";X.beginPath();X.rect(0,0,W,H);const [x,y]=M(n.ip[0],n.ip[1]);X.ellipse(x,y,n.ip[2]*t.s*1.15,n.ip[3]*t.s*1.25,0,0,7,true);X.fill("evenodd");X.restore()}}
+    X.globalCompositeOperation="lighter";
     // selected district: brighter outline
-    if(selId){const n=byId(selId);if(n&&n.ip&&!n.pin){const [x,y]=M(n.ip[0],n.ip[1]);ctx.strokeStyle=hex(n.id==="needs"?W3.ember:W3.teal,.9);ctx.lineWidth=2.5;ctx.shadowColor=W3.teal;ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(x,y,n.ip[2]*t.s*1.08,n.ip[3]*t.s*1.15,0,0,7);ctx.stroke();ctx.shadowBlur=0}}
+    if(selId){const n=byId(selId);if(n&&n.ip&&!n.pin){const [x,y]=M(n.ip[0],n.ip[1]);X.strokeStyle=hex(n.id==="needs"?W3.ember:W3.teal,.9);X.lineWidth=2.5;X.shadowColor=W3.teal;X.shadowBlur=14;X.beginPath();X.ellipse(x,y,n.ip[2]*t.s*1.08,n.ip[3]*t.s*1.15,0,0,7);X.stroke();X.shadowBlur=0}}
+    X.shadowBlur=0;X.globalCompositeOperation="source-over"}
+  function frame(now){if(!document.body.contains(cv)){cancelAnimationFrame(G.raf);return}
+    if(document.hidden||now-(G.lastF||0)<32){G.raf=requestAnimationFrame(frame);return}G.lastF=now;
+    const W=cv.clientWidth,H=cv.clientHeight,T=now/1000;const t=tf();const selId=G.sel&&G.sel.id;
+    {const d=devicePixelRatio||1;const nl=Object.values(W3.spr||{}).filter(im=>im.complete&&im.naturalWidth).length+(W3.img.complete&&W3.img.naturalWidth?1:0);const key=[W,H,d,G.zoom,G.pan[0],G.pan[1],selId||"",nl,G.citySig||""].join("|");
+      if(OFF.key!==key){OFF.key=key;OFF.c.width=Math.round(W*d);OFF.c.height=Math.round(H*d);const X=OFF.c.getContext("2d");X.setTransform(d,0,0,d,0,0);drawStatic(X,W,H,t,selId)}
+      ctx.globalCompositeOperation="source-over";ctx.drawImage(OFF.c,0,0,W,H)}
+    ctx.globalCompositeOperation="lighter";
     // tower core pulse; faster with live runs
     const live=liveJobs();G.live=live;const [cx,cy]=M(WT.core[0],WT.core[1]);glow(cx,cy,(live.length?46:30)*t.s*(1+.25*Math.sin(T*(live.length?8:2))),W3.teal,.8);
     // depot rail: faint path over the water + beacon
@@ -679,7 +705,7 @@ async function sortNow(){
     const cl=sqlRows(await sb("select distinct project from tasks where completed_at is null and project is not null limit 200")).map(r=>r.project).filter(p=>areaOf(p)==="clients");
     const td=NYDATE();
     const prompt=`You sort Jacob's brain dumps into his assistant. Today is ${td} (New York).
-Areas: stores (Jako13 Store merch, Shopify, orders, giveaways), brand (Jako13 YouTube, Shorts, Discord, streams, Outerzone podcast, personal brand), zzx (ZZX Digital business: invoicing, tools, hiring, sales), clients (client companies; project must be one of: ${cl.join(", ")||"LES, RTR"}), drift (Formula Drift, Drift Masters, events, travel), personal (family, house, truck, G35, health, money, shopping, kids, 3D printing).
+Areas: stores (Jako13 Store merch, Shopify, orders, giveaways), brand (Jako13 YouTube, Shorts, Discord, streams, Outerzone podcast, personal brand), zzx (ZZX Digital business: invoicing, tools, hiring, sales), clients (client companies; project must be one of: ${cl.join(", ")||"LES, RTR"}), drift (Formula Drift, Drift Masters, events, travel), personal (vehicles: G35, Protege, Truck, Van, Trailer -> project = that vehicle name; family, house, truck, G35, health, money, shopping, kids, 3D printing).
 For EACH dump return one entry. type:
 - "task": something to do. title = verb-first, max 10 words, keep names/dates exact. due = YYYY-MM-DD only if he gave or clearly implied a day, else null. priority 4=urgent,3=high,2=normal,1=low (default 2).
 - "idea": an idea to consider later (content, product, business idea). title max 8 words, body = his idea in one or two lines.
@@ -694,7 +720,7 @@ ${items.map(x=>`${x.id} :: ${x.text.replace(/\s+/g," ").slice(0,400)}`).join("\n
     for(const it of items){const r=res.find(x=>x&&x.id===it.id);const area=r&&AN[r.area]?r.area:null;
       if(!r||!area||!["task","idea","note"].includes(r.type)||!r.title){nS++;continue}
       let result="";
-      if(r.type==="task"){const proj=area==="clients"?(cl.includes(r.project)?r.project:null):AREA_PROJ[area];if(area==="clients"&&!proj){nS++;continue}
+      if(r.type==="task"){const proj=area==="clients"?(cl.includes(r.project)?r.project:null):(area==="personal"&&VEH.some(v=>v[0]===r.project)?r.project:AREA_PROJ[area]);if(area==="clients"&&!proj){nS++;continue}
         const dup=sqlRows(await sb(`select id from tasks where completed_at is null and lower(content)=lower(${sqlStr(r.title)}) limit 1`));
         if(!dup.length){const due=/^\d{4}-\d{2}-\d{2}$/.test(r.due||"")?sqlStr(r.due):"null";const pr=[1,2,3,4].includes(+r.priority)?+r.priority:2;
           await sb(`insert into tasks (content,description,project,priority,due_date,duration_minutes,source) values (${sqlStr(r.title)},${sqlStr("From dump: "+it.text)},${sqlStr(proj)},${pr},${due},15,'core')`)}

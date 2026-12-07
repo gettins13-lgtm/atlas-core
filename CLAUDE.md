@@ -41,12 +41,13 @@ Scheduled runs do the work in the background; Jacob sees it on one phone page (t
 | zzx | ZZX business | ZZX Digital itself: invoicing, impact.com, tools, hiring, sales | ZZX Work |
 | clients | Client companies | LES, RTR, Ecumaster/WHP, Tuff Tile/McNally, CM Wheels, Boost Factory, Gorst/Ghost, Strom, RayState, Fass | the client's project |
 | drift | Drift announcing | Formula Drift, Drift Masters, events, travel, invoices to Drift Games | Drift Announcing |
-| personal | Personal & home | family, house, truck, G35, health, money, shopping, kids, admin, 3D printing | Personal (3D print ideas: `3D Prints`) |
+| personal | Personal & home | family, house, vehicles, health, money, shopping, kids, admin, 3D printing | Personal (3D print ideas: `3D Prints`; vehicles: their own project `G35`, `Protege`, `Truck`, `Van`, `Trailer`) |
 Not sure? Pick the closest, say why in the card. Ideas go to the area with `kind: idea`.
 
 ## Rules files (read the ones your job touches)
 - `rules/autonomy.md`: what each area may do alone (tell / draft / act). Sending, posting, paying, deleting: never above draft.
 - `rules/notify.md`: when a run's final reply should ping Jacob (urgent only, quiet hours, 3 a day max).
+- `rules/team.md`: Jacob's team for Delegate (Ryan = ads, Kyle = socials, Slack ids). Delegate = Slack draft + card, never sent by Atlas.
 - `rules/scope.md`: area agents only get their own area's data; client data never crosses into personal/brand and back.
 - Other scheduled tasks: Core reads their results from Slack #claude-task-log (skill `task-log`) instead of re-running them. Store numbers come from skill `store-pulse` (read-only). See `runs/config.md`.
 
