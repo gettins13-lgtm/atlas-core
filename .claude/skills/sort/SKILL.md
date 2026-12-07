@@ -25,3 +25,5 @@ description: Sort new brain dumps from the portal into tasks, list items, ideas 
    - **complaint/frustration**: treat as a request to change how Core works; write a `decide` card proposing the change.
 4. Update each dump: status "sorted", `area`, `result` (one short line: what was created). Errors: status "error" with the reason. Phone app rows: `update core_inbox set status='sorted', area=..., result=..., sorted_at=now() where id=...` (or status 'error').
 5. Prepend one item to `runs/log`: `{at, job:"sort", note:"3 dumps → 4 tasks, 1 idea"}` (keep 30).
+
+Portal "Sort now" button (2026-12-06): Jacob can file waiting dumps himself from the System tab. It files plain tasks, ideas (idea cards with `by:"sort-now"`, not scored yet) and notes, and leaves photos, task actions, food and anything mixed as `new` for you. In this run, score any open `by:"sort-now"` idea cards with `idea-check` and rewrite their title/why to the usual idea-card form.

@@ -352,7 +352,7 @@ function mapv(){
   const answered=filedToday.filter(d=>d.status==="chat"||d.status==="answered").length;
   const intake=`<section class="mst intake"><div class="mh"><span class="step">1</span><h3>Waiting to be filtered</h3><span class="mn${waiting.length?" hot":""}">${waiting.length}</span></div>
     ${waiting.length?`<ul class="ml">${waiting.slice(0,6).map(d=>`<li><span>${d.app?'<span class="src">app</span> ':""}${d.photos&&d.photos.length?"[photo] ":""}${esc(d.text.slice(0,80))}${d.text.length>80?"…":""}</span><small>${esc(ago(d.at))}</small></li>`).join("")}</ul>${waiting.length>6?`<p class="why">+${waiting.length-6} more</p>`:""}`:`<p class="why">Inbox empty. Everything you dropped in has been handled.</p>`}
-    <p class="mfoot">From the Atlas app chat and this page. Food and questions are answered right away. The rest is filed at the next sort: <b>${hm12(sortNext.t)}${sortNext.today?"":" tomorrow"}</b>.</p></section>`;
+    <p class="mfoot">From the Atlas app chat and this page. Food and questions are answered right away. The rest is filed at the next sort: <b>${hm12(sortNext.t)}${sortNext.today?"":" tomorrow"}</b>, or now:</p><p><button class="dbtn pri" data-sortnow ${SN.busy?"disabled":""}>${SN.busy?"Sorting…":"Sort now"}</button> <span class="why">${esc(SN.msg)}</span></p></section>`;
   const router=`<div class="mflow"><span>Sorted into areas today: <b>${filedToday.length-answered}</b>${answered?` · questions answered: <b>${answered}</b>`:""}</span></div>`;
   const LV=["Tracks","Knows","Drafts","Acts"];
   const segs=AREAS.map(([k,n])=>{
@@ -585,6 +585,56 @@ function brainInit(){
     G.sel=best>=0?G.nodes[best]:null;brainSide();if(G.sel)G.auto=false}});
   cv.addEventListener("wheel",e=>{e.preventDefault();G.zoom=Math.max(.5,Math.min(2.6,G.zoom*(e.deltaY>0?.92:1.08)))},{passive:false});
 }
+
+/* SORT NOW: Jacob's button (2026-12-06: "a button that filters backed logged ideas down right away"). Files waiting dumps (portal + Atlas app) in the page on his plan via sample. Tasks → Supabase, ideas → idea cards, notes → area log. Anything unclear, a photo, or a task action (reply/work/handoff) is left for the next sort run. */
+const SN={busy:false,msg:""};
+const AREA_PROJ={stores:"Jako13 Store",brand:"Jako13",zzx:"ZZX Work",drift:"Drift Announcing",personal:"Personal"};
+async function sortNow(){
+  if(SN.busy||!S.sample||!S.sb||!S.db){SN.msg=S.sample?"Not connected yet.":"Sorting here isn't available in this view.";render();return}
+  SN.busy=true;SN.msg="Sorting…";render();
+  try{
+    if(MI.rows===null)await loadInbox();
+    const items=[...S.dumps.filter(d=>d.status==="new"&&!d.task_id&&!(d.photos&&d.photos.length)).map(d=>({id:d.id,src:"portal",text:d.text,at:d.at})),
+      ...(MI.rows||[]).filter(r=>r.status==="new").map(r=>({id:r.id,src:"app",text:r.text,at:r.at}))].filter(x=>x.text&&x.text.trim()).slice(0,25);
+    if(!items.length){SN.msg="Nothing waiting.";return}
+    const cl=sqlRows(await sb("select distinct project from tasks where completed_at is null and project is not null limit 200")).map(r=>r.project).filter(p=>areaOf(p)==="clients");
+    const td=NYDATE();
+    const prompt=`You sort Jacob's brain dumps into his assistant. Today is ${td} (New York).
+Areas: stores (Jako13 Store merch, Shopify, orders, giveaways), brand (Jako13 YouTube, Shorts, Discord, streams, Outerzone podcast, personal brand), zzx (ZZX Digital business: invoicing, tools, hiring, sales), clients (client companies; project must be one of: ${cl.join(", ")||"LES, RTR"}), drift (Formula Drift, Drift Masters, events, travel), personal (family, house, truck, G35, health, money, shopping, kids, 3D printing).
+For EACH dump return one entry. type:
+- "task": something to do. title = verb-first, max 10 words, keep names/dates exact. due = YYYY-MM-DD only if he gave or clearly implied a day, else null. priority 4=urgent,3=high,2=normal,1=low (default 2).
+- "idea": an idea to consider later (content, product, business idea). title max 8 words, body = his idea in one or two lines.
+- "note": a fact to remember, no action.
+- "skip": unclear, a question, food, a workout/weigh-in, or several mixed things: leave it for the full sort.
+A dump with two clear tasks: return "skip". Never invent facts.
+Return ONLY JSON: {"items":[{"id":"","type":"task|idea|note|skip","area":"stores|brand|zzx|clients|drift|personal","project":null,"title":"","due":null,"priority":2,"body":""}]}
+DUMPS:
+${items.map(x=>`${x.id} :: ${x.text.replace(/\s+/g," ").slice(0,400)}`).join("\n")}`;
+    const out=await S.sample.json(prompt,{modelTier:"default"});
+    const res=(out&&Array.isArray(out.items)?out.items:[]);let nT=0,nI=0,nN=0,nS=0;const notes={};
+    for(const it of items){const r=res.find(x=>x&&x.id===it.id);const area=r&&AN[r.area]?r.area:null;
+      if(!r||!area||!["task","idea","note"].includes(r.type)||!r.title){nS++;continue}
+      let result="";
+      if(r.type==="task"){const proj=area==="clients"?(cl.includes(r.project)?r.project:null):AREA_PROJ[area];if(area==="clients"&&!proj){nS++;continue}
+        const dup=sqlRows(await sb(`select id from tasks where completed_at is null and lower(content)=lower(${sqlStr(r.title)}) limit 1`));
+        if(!dup.length){const due=/^\d{4}-\d{2}-\d{2}$/.test(r.due||"")?sqlStr(r.due):"null";const pr=[1,2,3,4].includes(+r.priority)?+r.priority:2;
+          await sb(`insert into tasks (content,description,project,priority,due_date,duration_minutes,source) values (${sqlStr(r.title)},${sqlStr("From dump: "+it.text)},${sqlStr(proj)},${pr},${due},15,'core')`)}
+        result=`Task in ${proj}: ${r.title}${r.due?" (due "+r.due+")":""}`;nT++}
+      else if(r.type==="idea"){const cid="idea-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        await S.db.doc("cards/"+cid).set({area,kind:"idea",title:("Idea: "+r.title).slice(0,60),ask:"Worth doing?",why:(r.body||it.text).slice(0,90),body:it.text,status:"open",at:new Date().toISOString(),by:"sort-now"});
+        result="Idea card: "+r.title;nI++}
+      else{(notes[area]=notes[area]||[]).push(r.title);result="Noted in "+AN[area];nN++}
+      if(it.src==="portal")await S.db.doc("dumps/"+it.id).update({status:"sorted",area,result});
+      else await sb(`update core_inbox set status='sorted',area=${sqlStr(area)},result=${sqlStr(result)},sorted_at=now() where id=${sqlStr(it.id)} and status='new'`);
+    }
+    for(const [a,ls] of Object.entries(notes)){const cur=(S.areas[a]&&S.areas[a].log)||[];const at=new Date().toISOString();
+      try{await S.db.doc("areas/"+a).update({log:[...cur,...ls.map(w=>({at,by:"sort-now",what:"Note: "+w}))].slice(-60)})}catch(_){}}
+    T.at=0;if(T.rows)loadTasks();loadInbox();
+    SN.msg=`Sorted ${nT+nI+nN}: ${nT} task${nT==1?"":"s"}, ${nI} idea${nI==1?"":"s"}, ${nN} note${nN==1?"":"s"}.`+(nS?` ${nS} left for the full sort.`:"");
+  }catch(e){SN.msg="Couldn't sort right now. The scheduled sort will pick them up."}
+  finally{SN.busy=false;render()}
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-sortnow]"))sortNow()});
 
 /* PLAN: Jacob's own page (plan/main). Only he writes it; runs read it (advisor, focus). One item per line. */
 const PL={editing:false,saved:""};
