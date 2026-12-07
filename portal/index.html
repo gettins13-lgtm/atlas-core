@@ -921,7 +921,7 @@ function areas(){
   const lv=a=>{const au=Object.assign({tasks:"act",mail:"draft"},a.autonomy||{});const vals=Object.values(au);
     const acts=vals.filter(v=>v==="act").length;return [1,a.knowledge?1:0,vals.includes("draft")||acts?1:0,acts===0?0:acts>=vals.length?1:0.5]};
   return `<div class="treeroot">Atlas</div><div class="stem"></div><div class="branches">${AREAS.map(([s2,n])=>{const a=S.areas[s2]||{};const L=lv(a);const cards=S.cards.filter(c=>c.area===s2&&c.status==="open").length;
-  return `<div class="br"><h3>${esc(n)}</h3><div class="why num">${a.open??"–"} open · ${cards} need${cards===1?"s":""} you</div>
+  return `<div class="br"><h3>${esc(n)}</h3><div class="why num">${T.rows?T.rows.filter(r=>!T.done.has(r.id)&&areaOf(r.project)===s2).length:(a.open??"–")} open · ${cards} need${cards===1?"s":""} you</div>
   <ul class="tiers">${TI.map(([t,sub],i)=>`<li class="${L[i]===1?"on":L[i]?"half":""}"><span class="dot"></span><span>${t}<small>${sub}</small></span></li>`).join("")}</ul>
   <p class="badges">${Object.entries(Object.assign({tasks:"act",mail:"draft"},a.autonomy||{})).map(([k,l])=>`<span class="badge b-${esc(l)}">${esc(k)}: ${esc({tell:"tells you",draft:"drafts",act:"acts"}[l]||l)}</span>`).join("")}</p>
   ${a.knowledge?`<details><summary>What Atlas knows</summary><div class="draft">${esc(a.knowledge)}</div></details>`:""}</div>`}).join("")}</div>
