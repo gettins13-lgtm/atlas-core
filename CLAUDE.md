@@ -13,6 +13,7 @@ Scheduled runs do the work in the background; Jacob sees it on one phone page (t
 - **Learned overrides:** before using a skill, read portal doc `tuning/overrides` (if it exists) for lines with that skill's name; they win over the skill text. Jacob approved each one (skill `tune`).
 - Be cheap: read only what the job needs (filters, date ranges, limits). Stop early when there is nothing new.
   The main session plans and writes; hand bulk reading to a Haiku subagent (`reader`).
+- **No Agent tool? Never skip a step for it** (2026-12-07: two runs skipped half their work). Skills are instructions, not agents: read the SKILL.md and do it yourself. Where a skill says `reader` or another subagent, do that reading yourself with tight filters and limits. The schedules split big runs into phases so each subagent stays small.
 
 ## Where things live
 - **Portal** = claude.ai artifact, slug in `runs/config.md`. Its database (tools `db_query`, `db_list`, `db_get`, `db_write` with that slug) holds all live Core state:
