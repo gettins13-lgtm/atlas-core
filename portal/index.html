@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a calm dispatcher, short and certain.
    IDEA: a transit control board: one intake slot up top, then the cards that need a hand on the lever.
@@ -81,7 +81,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .bmenu{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px;border-radius:10px;background:var(--chip)}.bmenu b{width:100%}
 .noteform{display:none;gap:8px;margin-top:8px}.noteform.on{display:flex}
 .noteform input{flex:1;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
-.state{font-size:14px;font-weight:600;color:var(--green)}
+.state{font-size:14px;font-weight:700;color:#8ff0d4}.answered{margin:22px 0 8px;font-size:14px;opacity:.8}.answeredl .card{opacity:.72}
 .trouble{color:var(--coral)}
 .empty{color:var(--mute);padding:28px 0;text-align:center}
 .head{font-size:28px;margin:4px 0 14px}
@@ -178,11 +178,61 @@ body[data-v=brain] .wrap{max-width:1180px}
 .say{background:var(--chip);color:var(--ink)}
 .notice{font-size:14px;color:var(--mute);margin:0 0 12px}
 @media (prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+/* TERMINAL THEME (Jacob, 2026-12-07): the old Atlas desktop look (near-black, monospace, small uppercase spaced labels, teal accents, amber for today, hairline panels, outlined pill buttons) married to the War Table / Bay-13 terminal. Overrides everything above; dark only. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0a0d0e;--ink:#d8e6e2;--mute:#7f948f;--line:#1e2a2a;--card:#0e1414;--green:#1fd1b0;--lime:#3fe0c8;--coral:#ff6a3d;--chip:#121b1b;--amber:#f0b429;--teal:#3fe0c8;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+body{background:var(--bg) radial-gradient(1200px 500px at 50% -200px,rgba(63,224,200,.06),transparent);color:var(--ink);font:13.5px/1.55 var(--mono)}
+h1,h2,h3{font-family:var(--mono);letter-spacing:.06em}
+h2,h3{text-transform:uppercase;font-size:12px;color:var(--mute);font-weight:700;letter-spacing:.14em}
+.card h3{text-transform:none;font-size:15px;color:var(--ink);letter-spacing:0;font-weight:700}
+.band{background:#070a0b;border-bottom:1px solid var(--line);padding:12px 0 14px}
+.top h1{font-size:13px;font-weight:700;letter-spacing:.24em;color:var(--ink)}
+.top h1 .tri{color:var(--teal)}.top h1 .sl{color:var(--mute);font-weight:500}
+.meter{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.meter:before{content:"● ";color:var(--teal)}
+.dump{background:transparent;border:1px solid var(--line);border-radius:2px;padding:8px}
+textarea,input,select{font-family:var(--mono)!important;background:#0c1212!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:2px!important}
+textarea{font-size:13.5px}
+textarea::placeholder,input::placeholder{color:#55706a}
+textarea:focus-visible,button:focus-visible,input:focus-visible{outline:1px solid var(--teal);outline-offset:1px}
+button,.dbtn,.chip,.ta,a.ta{font:600 11px var(--mono)!important;letter-spacing:.12em;text-transform:uppercase;border-radius:3px!important;border:1px solid #2a3a3a!important;background:transparent!important;color:var(--ink)!important;min-height:34px}
+button:hover,.dbtn:hover,.chip:hover{border-color:var(--teal)!important;color:var(--teal)!important}
+.go,.ok,.dbtn.pri,.ta.pri,.chip[aria-pressed="true"]{background:var(--teal)!important;color:#04110e!important;border-color:var(--teal)!important}
+.mic{color:var(--ink)}
+.recent{color:var(--mute);font-size:11.5px}.recent span{color:#55706a}
+nav{background:#070a0b!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+nav a{font:600 11px var(--mono)!important;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)!important;border:1px solid transparent;border-radius:3px;padding:6px 10px!important;margin:6px 2px;border-bottom-width:1px!important}
+nav a[aria-current="page"]{color:var(--teal)!important;border-color:var(--teal)!important;box-shadow:none!important;background:rgba(63,224,200,.06)}
+nav b{background:var(--coral)!important;color:#100!important;border-radius:2px!important;font-family:var(--mono)}
+.card,.seg,.col,.g3i,.out,.step,.foodbox,.plan .pf,.board .col{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:2px!important;box-shadow:none!important}
+.card{position:relative}
+.card:before{content:"";position:absolute;left:-1px;top:-1px;width:10px;height:10px;border-left:1px solid var(--teal);border-top:1px solid var(--teal)}
+.card .area{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)!important}
+.ask{color:var(--amber)!important;font-size:13px}
+.why,.empty,.notice,small{color:var(--mute)!important}
+details{border-left:1px solid var(--line)!important}summary{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.draft{background:#0b1111!important;border:1px dashed #2a3a3a!important;border-radius:2px!important;font-family:var(--mono)}
+.state{color:var(--teal)!important;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+.answered{color:var(--mute)!important}
+.trouble{color:var(--coral)!important}
+.chip .num,.num{color:var(--amber)}
+.cnum{background:transparent!important;border:1px solid var(--amber);color:var(--amber)!important;border-radius:2px!important;font-family:var(--mono)}
+a{color:var(--teal)}
+.log time,.tl{color:var(--amber)}
+.blk{border-radius:2px!important;border:1px solid #2a3a3a!important;background:#0f1919!important;color:var(--ink)!important}.blk.ev{border-color:var(--amber)!important;background:rgba(240,180,41,.07)!important}
+.hr{color:var(--mute)}.hl{border-color:var(--line)!important}
+.brow{border-radius:2px!important;background:#0c1313!important;border:1px solid var(--line)!important;font-family:var(--mono)}.brow.y b,.brow b{color:var(--amber)}
+.badge{border-radius:2px!important;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;background:var(--chip)!important}.b-act{background:var(--teal)!important;color:#04110e!important}
+.g3i li{border-color:var(--line)!important}.g3i li.cd b{color:var(--coral)!important}
+.mflow,.segs,.outs{font-family:var(--mono)}
+.seg:hover{border-color:var(--teal)!important}
+.lvl,.sh{letter-spacing:.12em;text-transform:uppercase}
+h2{color:var(--ink)}
+.treeroot{background:transparent!important;border:1px solid var(--teal)!important;color:var(--teal)!important;border-radius:2px!important;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><h1>Atlas</h1><div class="meter" id="meter">Connecting…</div></div>
+  <div class="top"><h1><span class="tri">▲</span> ATLAS <span class="sl">// CORE</span></h1><div class="meter" id="meter">Connecting…</div></div>
   <form class="dump" id="dumpForm">
     <label for="dumpText" style="position:absolute;left:-9999px">Brain dump</label>
     <textarea id="dumpText" placeholder="Dump anything, log food, or ask a question…"></textarea>
@@ -472,21 +522,61 @@ document.addEventListener("submit",e=>{const f=e.target.closest("[data-trep]");i
 const THEME3D={name:"wartable",labels:{}};
 const W3={teal:"#3fe0c8",ember:"#ff7a2e",gold:"#ffc542",ink:"#d8efe9",img:null,iw:1024,ih:683};
 // art coordinates (1024x683): district centre + ellipse radii, rail hub, depot, spare ruin clusters for new districts
-const WT={hub:[515,264],core:[517,135],depot:[118,432],slots:{brand:[330,196,92,30],zzx:[690,196,92,30],clients:[205,276,98,46],drift:[820,276,98,46],stores:[265,398,104,50],personal:[515,422,132,56],needs:[780,402,124,52]},
-  spare:[[190,178,40,16],[830,172,40,16],[445,158,34,12],[590,158,34,12],[80,326,34,20],[950,340,36,22],[325,488,40,16],[945,432,36,20],[905,236,30,16]]};
+const WT={hub:[517,262],core:[517,135],depot:[118,432],
+  // table top as a ground plane: far edge y172 (x150..878), near edge y505 (x-80..1100); districts are grown on a 20x10 grid of it
+  quad:[[150,172],[878,172],[-80,505],[1100,505]],cols:20,rows:10,
+  seeds:{brand:[330,215],zzx:[700,215],clients:[200,300],drift:[840,295],stores:[310,425],personal:[525,445],needs:[790,430]}};
+function g2a(u,v){const q=WT.quad;const l=[q[0][0]+(q[2][0]-q[0][0])*v,q[0][1]+(q[2][1]-q[0][1])*v],r=[q[1][0]+(q[3][0]-q[1][0])*v,q[1][1]+(q[3][1]-q[1][1])*v];return [l[0]+(r[0]-l[0])*u,l[1]+(r[1]-l[1])*u]}
 function rng3(seed){let a=seed||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash3(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+// health: share of late work picks how many blocks are intact, strained or under attack
+function health3(open,late){const r=late/Math.max(1,open);const hit=Math.min(1,Math.max(0,(r-.25)*1.6)+(late>=10?.25:0));const mid=Math.min(1-hit,Math.max(0,r*2.2+(late?.1:0)));return {hit,mid}}
 function lay3d(N){
-  let sp=0;const cl=N.filter(n=>n.kind==="client");
-  N.forEach(n=>{n.p=n.p||[0,0,0];if(WT.slots[n.id])n.ip=WT.slots[n.id];else if(n.kind==="area")n.ip=WT.spare[sp++%WT.spare.length].concat([1]);
+  const C=WT.cols,Rw=WT.rows;const cells=[];
+  for(let r=0;r<Rw;r++)for(let c=0;c<C;c++){const [x,y]=g2a((c+.5)/C,(r+.5)/Rw);const [x2]=g2a((c+1.5)/C,(r+.5)/Rw);const w=x2-x;
+    const blocked=x<18||x>1006||(x>395&&x<640&&y<350)||(x<285&&y>372);if(!blocked)cells.push({c,r,x,y,w,own:null})}
+  const at={};cells.forEach(k=>at[k.c+","+k.r]=k);
+  const areas=N.filter(n=>n.kind==="area"),clients=N.filter(n=>n.kind==="client"),ny=N.find(n=>n.id==="needs");
+  const want=n=>Math.round(4+Math.sqrt((n.count||0)+2*(n.cards||0))*1.6);
+  const ents=[];
+  areas.forEach(n=>{let w=n.id==="clients"&&clients.length?clients.reduce((s,k)=>s+Math.max(2,want(k)),0):want(n);ents.push({n,w,seed:WT.seeds[n.id]})});
+  if(ny)ents.push({n:ny,w:Math.round(2+(ny.count||0)*1.5),seed:WT.seeds.needs});
+  // extra sections: seed on the free spot farthest from every other seed
+  ents.filter(e=>!e.seed).forEach(e=>{let best=null,bd=-1;for(const k of cells){const d=Math.min(...ents.filter(f=>f.seed).map(f=>Math.hypot(f.seed[0]-k.x,(f.seed[1]-k.y)*1.6)));if(d>bd){bd=d;best=k}}e.seed=[best.x,best.y]});
+  const tot=ents.reduce((s,e)=>s+e.w,0),cap=Math.floor(cells.length*.86);if(tot>cap)ents.forEach(e=>e.w=Math.max(2,Math.floor(e.w*cap/tot)));
+  ents.forEach(e=>e.got=[]);
+  const dist=(k,s)=>Math.hypot(k.x-s[0],(k.y-s[1])*1.6);
+  for(let round=0;round<400;round++){let any=0;
+    for(const e of ents){if(e.got.length>=e.w)continue;let best=null,bd=1e9;
+      const cand=e.got.length?e.got.flatMap(k=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>at[(k.c+a)+","+(k.r+b)])).filter(k=>k&&!k.own):cells.filter(k=>!k.own);
+      for(const k of cand){const d=dist(k,e.seed);if(d<bd){bd=d;best=k}}
+      if(best){best.own=e.n.id;e.got.push(best);any=1}}
+    if(!any)break}
+  // split the clients district into one piece per client, in growth order; each piece takes that client's health
+  const own2={};const ce=ents.find(e=>e.n.id==="clients");
+  if(ce&&clients.length){const tw=clients.reduce((s,k)=>s+Math.max(2,want(k)),0);let i=0;clients.forEach((k,ci)=>{const m=ci===clients.length-1?ce.got.length-i:Math.max(1,Math.round(Math.max(2,want(k))*ce.got.length/tw));ce.got.slice(i,i+m).forEach(x=>{x.sub=k.id});i+=m})}
+  const byId={};N.forEach(n=>byId[n.id]=n);
+  const blocks=[];
+  for(const e of ents)for(const k of e.got){const o=k.sub?byId[k.sub]:e.n;const R=rng3(hash3(k.c+"/"+k.r));const roll=R();
+    let st="ok";if(e.n.id==="needs"){const p=Math.min(1,(e.n.count||0)/6);st=(e.n.count||0)?(roll<p?"hit":"mid"):"ok"}else{const h=health3(o.count||0,o.late||0);st=roll<h.hit?"hit":roll<h.hit+h.mid?"mid":"ok"}
+    blocks.push({x:k.x,y:k.y,w:k.w,st,v:R()<.5?"a":"b",own:e.n.id,sub:k.sub||null,ph:R()*6.28})}
+  blocks.sort((a,b)=>a.y-b.y);
+  // glowing borders: grid edges between a district and anything else
+  const segs=[];const corner=(c,r)=>g2a(c/C,r/Rw);
+  for(const k of cells){if(!k.own)continue;const nb=(a,b)=>{const o=at[(k.c+a)+","+(k.r+b)];return o&&o.own===k.own};
+    if(!nb(0,-1))segs.push([corner(k.c,k.r),corner(k.c+1,k.r),k.own]);if(!nb(0,1))segs.push([corner(k.c,k.r+1),corner(k.c+1,k.r+1),k.own]);
+    if(!nb(-1,0))segs.push([corner(k.c,k.r),corner(k.c,k.r+1),k.own]);if(!nb(1,0))segs.push([corner(k.c+1,k.r),corner(k.c+1,k.r+1),k.own])}
+  G.city={blocks,segs};
+  const box=ks=>{if(!ks.length)return null;const xs=ks.map(k=>k.x),ys=ks.map(k=>k.y);const cx=xs.reduce((a,b)=>a+b)/xs.length,cy=ys.reduce((a,b)=>a+b)/ys.length;return [cx,cy,Math.max(18,(Math.max(...xs)-Math.min(...xs))/2+14),Math.max(10,(Math.max(...ys)-Math.min(...ys))/2+10)]};
+  N.forEach(n=>{n.p=n.p||[0,0,0];const e=ents.find(f=>f.n===n);if(e)n.ip=box(e.got);
+    if(n.kind==="client"){n.ip=box(cells.filter(k=>k.sub===n.id));n.pin=1}
     if(n.id==="filter"){n.ip=[WT.core[0],WT.core[1]+40,40,90];n.label="The Filter"}if(n.id==="dump"){n.ip=[WT.depot[0],WT.depot[1],70,40];n.label="Dump"}if(n.id==="runs"){n.ip=[60,600,30,20];n.label="Comms"}
     if(THEME3D.labels[n.id])n.label=THEME3D.labels[n.id]});
-  const c=N.find(n=>n.id==="clients");if(c&&c.ip){const [cx,cy,rx,ry]=c.ip;const R=rng3(7);cl.forEach((n,i)=>{const a=-Math.PI*.9+i/Math.max(1,cl.length)*Math.PI*1.8;const k=.45+.4*((i%2));n.ip=[cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k,10,6];n.pin=1})}
   return N}
 function brainInit(){
   const cv=$("g3");G.cv=cv;const ctx=cv.getContext("2d");
   const size=()=>{const w=cv.clientWidth;const h=Math.round(w*683/1024);const d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.height=h+"px";ctx.setTransform(d,0,0,d,0,0)};size();addEventListener("resize",size);
-  if(!W3.img){W3.img=new Image();W3.img.src="assets/war-table.jpg"}
+  if(!W3.img){W3.img=new Image();W3.img.src="assets/war-base.jpg";W3.spr={};for(const st of ["ok","mid","hit"])for(const v of ["a","b"]){const im=new Image();im.src=`assets/blk-${st}-${v}.png`;W3.spr[st+"-"+v]=im}}
   if(!G.initW2){G.initW2=1;G.zoom=1;G.pan=[0,0];G.fx=[];G.spawn=0;G.ash=Array.from({length:120},()=>[Math.random(),Math.random(),Math.random()*.6+.2,Math.random()]);G.smoke=[]}
   const tf=()=>{const W=cv.clientWidth,H=cv.clientHeight;const s=Math.min(W/1024,H/683)*G.zoom;return {s,ox:(W-1024*s)/2+G.pan[0],oy:(H-683*s)/2+G.pan[1]}};
   const M=(x,y)=>{const t=tf();return [t.ox+x*t.s,t.oy+y*t.s]};
@@ -504,11 +594,14 @@ function brainInit(){
     const W=cv.clientWidth,H=cv.clientHeight,T=now/1000;const t=tf();const selId=G.sel&&G.sel.id;
     ctx.fillStyle="#0b0d0e";ctx.fillRect(0,0,W,H);
     if(W3.img.complete&&W3.img.naturalWidth)ctx.drawImage(W3.img,t.ox,t.oy,1024*t.s,683*t.s);
+    // the city: glowing district borders on the ground, then every block back to front (intact, strained or under attack)
+    if(G.city){ctx.save();ctx.globalCompositeOperation="lighter";ctx.lineCap="round";
+      for(const [p,q,o] of G.city.segs){const A=M(p[0],p[1]),B=M(q[0],q[1]);const col=o==="needs"?W3.ember:W3.teal;const sel=selId===o;ctx.strokeStyle=hex(col,sel?.95:.6);ctx.lineWidth=(sel?2.6:1.6)*Math.max(.7,t.s);ctx.shadowColor=col;ctx.shadowBlur=sel?14:8;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()}
+      ctx.restore();
+      for(const k of G.city.blocks){const im=W3.spr[k.st+"-"+k.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=k.w*1.38*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(k.x,k.y);ctx.drawImage(im,x-sw/2,y-sh*.78,sw,sh)}}
     // dim everything but the picked district
     if(selId){const n=byId(selId);if(n&&n.ip){ctx.save();ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.rect(0,0,W,H);const [x,y]=M(n.ip[0],n.ip[1]);ctx.ellipse(x,y,n.ip[2]*t.s*1.15,n.ip[3]*t.s*1.25,0,0,7,true);ctx.fill("evenodd");ctx.restore()}}
     ctx.globalCompositeOperation="lighter";
-    // extra sections: a new outlined district on a spare ruin cluster
-    for(const n of G.nodes){if(n.kind==="area"&&!WT.slots[n.id]&&n.ip){const [x,y]=M(n.ip[0],n.ip[1]);ctx.strokeStyle=hex(W3.teal,.85);ctx.lineWidth=2;ctx.shadowColor=W3.teal;ctx.shadowBlur=10;ctx.beginPath();const R=rng3(hash3(n.id));for(let v=0;v<=12;v++){const a=v/12*Math.PI*2,j=1+(R()-.5)*.25;const px=x+Math.cos(a)*n.ip[2]*t.s*1.5*j,py=y+Math.sin(a)*n.ip[3]*t.s*1.6*j;v?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();ctx.shadowBlur=0}}
     // selected district: brighter outline
     if(selId){const n=byId(selId);if(n&&n.ip&&!n.pin){const [x,y]=M(n.ip[0],n.ip[1]);ctx.strokeStyle=hex(n.id==="needs"?W3.ember:W3.teal,.9);ctx.lineWidth=2.5;ctx.shadowColor=W3.teal;ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(x,y,n.ip[2]*t.s*1.08,n.ip[3]*t.s*1.15,0,0,7);ctx.stroke();ctx.shadowBlur=0}}
     // tower core pulse; faster with live runs
@@ -516,10 +609,9 @@ function brainInit(){
     // depot rail: faint path over the water + beacon
     const dp=fromDepot();ctx.strokeStyle=hex(W3.gold,.18);ctx.lineWidth=2*t.s;ctx.beginPath();dp.forEach((p,i)=>{const q=M(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();
     const dn=byId("dump");{const [bx,by]=M(108,394);glow(bx,by,(dn&&dn.count?14:7)*t.s*(1+.4*Math.sin(T*5)),W3.gold,dn&&dn.count?1:.5)}
-    // fires: late tasks burn in their district; Needs you always burns
-    for(const n of G.nodes){if(!n.ip||n.pin||(n.kind!=="area"&&n.id!=="needs"))continue;const R=rng3(hash3(n.id+"f"));const k=n.id==="needs"?Math.max(5,n.count||0):Math.min(8,n.late||0);
-      for(let i=0;i<k;i++){const a=R()*Math.PI*2,d=Math.sqrt(R())*.75;const x=n.ip[0]+Math.cos(a)*n.ip[2]*d,y=n.ip[1]+Math.sin(a)*n.ip[3]*d;const q=M(x,y);const s=R();glow(q[0],q[1],(6+s*7)*t.s*(.65+.35*Math.sin(T*9+s*30)),W3.ember,.95);if(Math.random()<.025)G.smoke.push([x,y,T,s])}}
-    {const n=byId("needs");if(n&&n.count){const [x,y]=M(n.ip[0],n.ip[1]);glow(x,y,90*t.s,W3.ember,.18+.08*Math.sin(T*1.6))}}
+    // fires: blocks under attack burn hard, strained ones smoulder; Needs you burns harder the more waits on you
+    if(G.city)for(const k of G.city.blocks){if(k.st==="ok")continue;const big=k.st==="hit";if(!big&&Math.sin(k.ph*7)<.2)continue;const [x,y]=M(k.x,k.y-k.w*(big?.55:.7));const f=.6+.4*Math.sin(T*(8+k.ph)+k.ph*20);glow(x,y,(big?13:6)*t.s*f,W3.ember,big?.9:.6);if(big&&Math.random()<.012)G.smoke.push([k.x,k.y-k.w*.8,T,k.ph/6.28])}
+    {const n=byId("needs");if(n&&n.count&&n.ip){const [x,y]=M(n.ip[0],n.ip[1]);const c=Math.min(12,n.count);glow(x,y,(40+c*14)*t.s,W3.ember,.16+c*.025+.07*Math.sin(T*(1.4+c*.25)));for(let i=0;i<Math.min(24,c*3);i++){const R=rng3(i*31+7);const px=n.ip[0]+(R()-.5)*n.ip[2]*1.6,py=n.ip[1]+(R()-.5)*n.ip[3]*1.6;const q=M(px,py-(T*30*(1+R())+R()*40)%60);glow(q[0],q[1],(3+R()*4)*t.s,"#ffb347",.8)}}}
     // flares
     if(now>G.spawn){G.spawn=now+650;const ar=G.nodes.filter(n=>(n.kind==="area"||n.id==="needs")&&n.ip);const tot=ar.reduce((s,n)=>s+(n.count||0)+1,0);let r=Math.random()*tot;const a=ar.find(n=>(r-=(n.count||0)+1)<0);if(a)G.fx.push({path:toDist(a),t0:now,dur:2800,col:W3.teal});
       const ca=G.nodes.filter(n=>n.cards&&n.id!=="needs"&&n.ip&&!n.pin);if(ca.length&&Math.random()<.6){const p=toNeeds(ca[Math.random()*ca.length|0]);if(p)G.fx.push({path:p,t0:now,dur:2600,col:W3.ember})}
@@ -532,12 +624,13 @@ function brainInit(){
     G.smoke=G.smoke.filter(s=>T-s[2]<5).slice(-70);for(const s of G.smoke){const age=T-s[2];const q=M(s[0]+age*5,s[1]-age*16);ctx.fillStyle=`rgba(80,80,80,${.2*(1-age/5)})`;ctx.beginPath();ctx.arc(q[0],q[1],(5+age*6)*t.s,0,7);ctx.fill()}
     for(const a of G.ash){const y=((a[1]+T*.02*a[2])%1)*H,x=a[0]*W+Math.sin(T*.5+a[3]*9)*12;ctx.fillStyle=`rgba(200,195,185,${.3*a[2]})`;ctx.fillRect(x,y,1.5,1.5)}
     // labels: floating plates with a leader line, like the concept
-    const R=[],P=[];const mono="ui-monospace,Menlo,Consolas,monospace";
+    const R=[],P=[],PL=[];const mono="ui-monospace,Menlo,Consolas,monospace";
     G.nodes.forEach((n,i)=>{if(!n.ip){P[i]=[-1e4,-1e4,1,0];return}const [x,y]=M(n.ip[0],n.ip[1]);P[i]=[x,y,1,0];
       const isN=n.id==="needs";const col=isN?W3.ember:n.id==="dump"?W3.gold:W3.teal;const pin=n.pin;const fs=Math.max(9,Math.round((pin?9.5:12.5)*Math.min(1.25,t.s*1.1)));
       const lab=(n.label.length>(pin?14:20)?n.label.slice(0,pin?13:19)+"…":n.label).toUpperCase();const cnt=n.count!=null?String(n.count):"";
       ctx.font=`700 ${fs}px ${mono}`;const tw=ctx.measureText(lab).width;const cw=cnt?ctx.measureText(cnt).width+9:0;const h=fs+10,w=tw+16+(cnt?cw+6:0);
-      const lift=(n.id==="filter"?150:pin?14:n.id==="dump"?72:(n.ip[3]||30)+34)*t.s;const lx=x-w/2,ly=y-lift-h;const dim=selId&&selId!==n.id&&!(byId(selId)&&byId(selId).id==="clients"&&pin);ctx.globalAlpha=dim?.45:1;
+      let lift=(n.id==="filter"?150:pin?14:n.id==="dump"?72:(n.ip[3]||30)+34)*t.s;const hitL=(X,Y)=>PL.some(q=>X<q[0]+q[2]+4&&q[0]<X+w+4&&Y<q[1]+q[3]+3&&q[1]<Y+h+3);let lx=x-w/2,ly=y-lift-h;
+      {const sx=w*.42,sy=h+3;const cand=[[0,0],[sx,0],[-sx,0],[0,-sy],[sx,-sy],[-sx,-sy],[0,sy],[sx,sy],[-sx,sy],[0,-2*sy],[sx,-2*sy],[-sx,-2*sy],[0,-3*sy]];const f=cand.find(([dx,dy])=>!hitL(x-w/2+dx,y-lift-h+dy))||cand[0];lx=x-w/2+f[0];ly=y-lift-h+f[1];lift-=f[1]}PL.push([lx,ly,w,h]);const dim=selId&&selId!==n.id&&!(byId(selId)&&byId(selId).id==="clients"&&pin);ctx.globalAlpha=dim?.45:1;
       if(pin){ctx.fillStyle=hex(col,.95);ctx.beginPath();ctx.arc(x,y,3*t.s+1,0,7);ctx.fill()}
       else{ctx.strokeStyle=hex(col,.75);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,ly+h);ctx.lineTo(x,y-4);ctx.stroke();ctx.fillStyle=hex(col,.95);ctx.beginPath();ctx.arc(x,y-3,2.6,0,7);ctx.fill()}
       ctx.fillStyle=isN?"rgba(60,18,6,.88)":"rgba(6,22,22,.86)";ctx.beginPath();ctx.roundRect(lx,ly,w,h,3);ctx.fill();ctx.strokeStyle=n.rag==="red"?"#ff4d4d":n.rag==="amber"?W3.gold:hex(col,.95);ctx.lineWidth=selId===n.id?2.2:1.2;ctx.stroke();
@@ -549,10 +642,10 @@ function brainInit(){
     hud(W,H,T,t,mono);
     G.raf=requestAnimationFrame(frame)}
   function hud(W,H,T,t,mono){const nodes=G.nodes;const dists=nodes.filter(n=>n.kind==="area");const needs=(nodes.find(n=>n.id==="needs")||{}).count||0;const dumpN=(nodes.find(n=>n.id==="dump")||{}).count||0;
-    const ph=58+dists.length*13+30;ctx.save();ctx.translate(W-256,H-ph-40);ctx.fillStyle="rgba(5,10,10,.72)";ctx.fillRect(10,10,236,ph);ctx.strokeStyle=hex(W3.teal,.4);ctx.strokeRect(10.5,10.5,236,ph);
+    const ph=58+30-13;ctx.save();ctx.translate(W-256,H-ph-40);ctx.fillStyle="rgba(5,10,10,.72)";ctx.fillRect(10,10,236,ph);ctx.strokeStyle=hex(W3.teal,.4);ctx.strokeRect(10.5,10.5,236,ph);
     ctx.fillStyle=W3.ink;ctx.font=`700 12px ${mono}`;ctx.fillText("BAY-13 RECOVERY TERMINAL",18,27);ctx.fillStyle="rgba(200,230,225,.6)";ctx.font=`600 9px ${mono}`;ctx.fillText("ASSET: WAR TABLE (CITY / FILTER)",18,40);ctx.fillText("ORIGIN:",18,52);ctx.fillStyle="#b3261e";ctx.fillRect(62,45,70,7);
-    let y=68;ctx.fillStyle=W3.teal;ctx.font=`700 9px ${mono}`;ctx.fillText(`DISTRICTS (${dists.length+nodes.filter(n=>n.kind==="client").length})`,18,y);y+=13;
-    dists.forEach((n,i)=>{ctx.fillStyle=W3.ink;ctx.font=`600 9px ${mono}`;ctx.fillText(`[${String(i+1).padStart(2,"0")}] ${n.label.toUpperCase().slice(0,16)}`,18,y);ctx.fillStyle=n.late?W3.ember:"#5fe39a";ctx.fillText(n.late?`${n.late} LATE`:"ONLINE",184,y);y+=13});
+    let y=68;ctx.fillStyle=W3.teal;ctx.font=`700 9px ${mono}`;{const all=nodes.filter(n=>n.kind==="area"&&n.id!=="clients"||n.kind==="client");const atk=all.filter(n=>(n.late||0)/Math.max(1,n.count||0)>.25||(n.late||0)>=10).length;ctx.fillText(`DISTRICTS (${all.length})`,18,y);if(atk){ctx.fillStyle=W3.ember;ctx.fillText(`${atk} UNDER ATTACK`,120,y)}}y+=13;
+    if(0)dists.forEach((n,i)=>{ctx.fillStyle=W3.ink;ctx.font=`600 9px ${mono}`;ctx.fillText(`[${String(i+1).padStart(2,"0")}] ${n.label.toUpperCase().slice(0,16)}`,18,y);ctx.fillStyle=n.late?W3.ember:"#5fe39a";ctx.fillText(n.late?`${n.late} LATE`:"ONLINE",184,y);y+=13});
     ctx.fillStyle=needs?W3.ember:"rgba(200,230,225,.6)";ctx.font=`700 9px ${mono}`;ctx.fillText(`⚠ [ NEEDS YOU ] ... ${needs?needs+" CRITICAL":"CLEAR"}`,18,y+4);ctx.fillStyle="rgba(200,230,225,.6)";ctx.fillText(`[ DEPOT ] ... ${dumpN} WAITING`,18,y+17);ctx.restore();
     ctx.textAlign="right";ctx.font=`700 11px ${mono}`;ctx.fillStyle=W3.ink;ctx.fillText("FILE HUNT  //  ",W-188,24);ctx.fillStyle="#ff5a4a";ctx.fillText("STATUS — NOT YET RETURNED",W-14,24);
     const today=(S.log||[]).filter(l=>nyYmd(new Date(l.at))===nyYmd(new Date())).length;ctx.fillStyle="rgba(200,230,225,.6)";ctx.font=`600 9px ${mono}`;ctx.fillText(`RUNS TODAY ${today}  ·  T+${new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false})}`,W-14,39);
@@ -662,7 +755,8 @@ function needs(){
   const counts={};for(const c of S.cards)if(c.status==="open")counts[c.area]=(counts[c.area]||0)+1;
   const chips=`<div class="chips"><button class="chip" data-f="all" aria-pressed="${S.filter==="all"}">All</button>${AREAS.filter(([s])=>counts[s]).map(([s,n])=>`<button class="chip" data-f="${s}" aria-pressed="${S.filter===s}">${esc(n)} <span class="num">${counts[s]}</span></button>`).join("")}</div>`;
   if(!list.length)return chips+`<p class="empty">Nothing needs you. Atlas checks in through the day.</p>`;
-  return chips+list.map(card).join("");
+  const wait=list.filter(c=>c.status==="open"),done=list.filter(c=>c.status!=="open");
+  return chips+(wait.length?wait.map(card).join(""):`<p class="empty">Nothing waiting on you.</p>`)+(done.length?`<h3 class="answered">Answered, waiting for Atlas (${done.length})</h3><div class="answeredl">${done.map(card).join("")}</div>`:"");
 }
 const ASK={draft:"OK to send?",decide:"Yes or no?",fyi:"Just so you know. Approve to clear.",idea:"Worth doing?"};
 function linkify(t){return esc(t).replace(/https?:\/\/[^\s<"]+/g,u=>{const h=u.replace(/[).,;]+$/,"");return `<a href="${h}" target="_blank" rel="noopener">${h.replace(/^https?:\/\/(www\.)?/,"").split("/")[0]} ↗</a>`+u.slice(h.length)})}
