@@ -238,6 +238,9 @@ h2{color:var(--ink)}
 .wbl .atk{color:var(--coral);font-weight:700}.wbl .mid{color:var(--amber)}.wbl .okk{color:#5fe39a}
 .wbl .n{color:var(--amber);min-width:22px}
 .wbb{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.g3nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.g3bc{font-size:10.5px;letter-spacing:.18em;color:var(--teal);margin-right:4px}
+.g3c{min-height:28px!important;padding:0 9px!important;font-size:10.5px!important}.g3c i{font-style:normal;color:var(--mute);margin-right:6px}.g3c b{color:var(--amber);margin-left:4px}.g3c.atk{border-color:#6a2a1a!important}.g3c.atk b{color:var(--coral)}.g3c.on{border-color:var(--teal)!important;color:var(--teal)!important}
+.g3i li.tap{cursor:pointer}.g3i li.tap:hover b{color:var(--teal)}.g3i li.open{background:rgba(63,224,200,.05)}
 .treeroot{background:transparent!important;border:1px solid var(--teal)!important;color:var(--teal)!important;border-radius:2px!important;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase}
 </style>
 </head>
@@ -545,17 +548,27 @@ function brainLayout(N,L){const idx=Object.fromEntries(N.map((n,i)=>[n.id,i]));r
 function brainv(el){
   if(T.rows===null&&!T.busy&&!T.err&&S.sb)loadTasks();
   if(S.sb&&!MI.busy&&(MI.rows===null||Date.now()-MI.at>120e3))loadInbox();
-  const {N,L}=brainData();lay3d(N);const sig=N.map(n=>n.id+n.label+(n.count??"")+(n.items||[]).length).join("|");
-  if(!$("g3")){el.innerHTML=`<div class="g3w"><div class="g3m" style="position:relative"><button type="button" id="g3back" hidden style="position:absolute;left:10px;top:10px;z-index:2;background:rgba(5,10,10,.85)!important">◀ Full map</button><canvas id="g3" aria-label="3D map of your system"></canvas><p class="why g3h">War Table: each section is a district, every client gets its own. Dumps ride the rail from the depot into the Filter and out to their district. Fires = late tasks. Orange = needs you. Convoys move while a run is working. Drag to pan, scroll to zoom, click a district.</p></div><aside class="g3i" id="g3i"></aside></div>`;setTimeout(brainSide,0);G.sig="";brainInit()}
+  const {N,L}=brainData();const sig=N.map(n=>n.id+n.label+(n.count??"")+(n.late??"")+(n.items||[]).length).join("|");if(sig!==G.sig){lay3d(N);if(G.focus&&G.refocus)G.refocus()}
+  if(!$("g3")){el.innerHTML=`<div class="g3w"><div class="g3m" style="position:relative"><div class="g3nav" id="g3nav"></div><button type="button" id="g3back" hidden style="display:none!important;position:absolute;left:10px;top:10px;z-index:2;background:rgba(5,10,10,.85)!important">◀ Full map</button><canvas id="g3" aria-label="3D map of your system"></canvas><p class="why g3h">Click a city (or a chip above, or keys 1-9) to zoom in; boroughs and one building per task show. Click a task in the list for its buttons. Esc or All cities goes back. Fires = late, orange = needs you, moving dots = your open tasks.</p></div><aside class="g3i" id="g3i"></aside></div>`;setTimeout(brainSide,0);G.sig="";brainInit()}
   if(G.dseen){S.dumps.forEach(d=>{const was=G.dseen[d.id];if(was==="new"&&d.status==="sorted"&&G.comet)G.comet(d.area,d.text,"#ffffff");else if(!was&&d.status==="new"&&G.comet)G.comet(null,d.text,"#ffb199")})}
   G.dseen=Object.fromEntries(S.dumps.map(d=>[d.id,d.status]));
   if(sig!==G.sig){const old=Object.fromEntries(G.nodes.map(n=>[n.id,n]));G.links=brainLayout(N,L);G.nodes=N;G.sig=sig;if(G.sel){G.sel=N.find(n=>n.id===G.sel.id)||null;if(!G.reply)brainSide()}}
 }
-function brainSide(){const box=$("g3i");if(!box)return;const n=G.sel;
+/* Quick navigation (Jacob, 2026-12-07: "interaction is really slow, not sure how to make it easier to navigate"): one row of city chips over the map, boroughs once zoomed in; one click jumps straight there. Keys: 1-9 jump to a city, Esc goes back. */
+function g3nav(){const el=$("g3nav");if(!el||!G.nodes)return;const F=G.focus;const st=n=>{const r=(n.late||0)/Math.max(1,n.count||0);return (r>.25||(n.late||0)>=10)?"atk":(n.late?"mid":"")};
+  if(!F){const cities=G.nodes.filter(n=>n.kind==="area"||n.id==="needs");el.innerHTML=`<span class="g3bc">ALL CITIES</span>`+cities.map((n,i)=>`<button type="button" class="g3c ${st(n)}${G.sel&&G.sel.id===n.id?" on":""}" data-g3go="${esc(n.id)}"><i>${i+1}</i>${esc(n.label)} <b>${n.count??0}</b></button>`).join("");return}
+  const city=G.nodes.find(n=>n.id===F);const subs=G.nodes.filter(n=>n.kind==="client"&&(n.parent||"clients")===F);
+  el.innerHTML=`<button type="button" class="g3c" data-g3go="">◀ ALL CITIES</button><span class="g3bc">${esc(city?city.label:F)}</span>`+(city&&(city.own==null||city.own>0)&&F!=="clients"?`<button type="button" class="g3c ${G.sel&&G.sel.id===F?"on":""}" data-g3sub="${esc(F)}">${esc(F==="personal"?"Home & life":"All")} <b>${city.own??city.count??0}</b></button>`:"")+subs.map(n=>`<button type="button" class="g3c ${st(n)}${G.sel&&G.sel.id===n.id?" on":""}" data-g3sub="${esc(n.id)}">${esc(n.label)} <b>${n.count??0}</b></button>`).join("")}
+document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("[data-g3go],[data-g3sub]");if(!g||!G.nodes)return;
+  if(g.dataset.g3go!=null){const id=g.dataset.g3go;G.only=null;if(!id){G.unfocus&&G.unfocus();G.sel=null}else{const n=G.nodes.find(x=>x.id===id);G.sel=n||null;if(n&&n.kind==="area"&&G.focusOn)G.focusOn(id)}brainSide();return}
+  const n=G.nodes.find(x=>x.id===g.dataset.g3sub);G.only=null;G.sel=n||null;brainSide()});
+document.addEventListener("click",e=>{const li=e.target.closest&&e.target.closest("[data-g3open]");if(!li||e.target.closest("button,a,form,input"))return;const id=li.dataset.g3open;G.open=G.open===id?null:id;brainSide()});
+document.addEventListener("keydown",e=>{if(document.body.dataset.v!=="brain"||/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||""))||!G.nodes)return;const k=+e.key;if(k>=1&&k<=9&&!G.focus){const cities=G.nodes.filter(n=>n.kind==="area"||n.id==="needs");const n=cities[k-1];if(n){G.sel=n;if(n.kind==="area"&&G.focusOn)G.focusOn(n.id);brainSide()}}});
+function brainSide(){g3nav();const box=$("g3i");if(!box)return;const n=G.sel;
   if(!n){box.innerHTML=`<h3>Click a district</h3><p class="why">Each city is a section. Click one to zoom in: its boroughs (each client, each vehicle) show, and every open task is its own building. Late ones look damaged.</p>`;return}
   const it=G.only?(n.items||[]).filter(x=>x.id===G.only):(n.items||[]);
   box.innerHTML=`<div class="g3s" style="border-color:${n.col}">${G.only?`<p><button type="button" data-g3all style="min-height:26px">All of ${esc(n.label)}</button></p>`:""}<h3>${esc(n.label)}${n.count!=null?` <span class="why">${n.count}</span>`:""}</h3><p class="why">${esc(n.info||"")}</p>
-  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button><button class="ta" data-ta="dele" data-tid="${esc(x.id)}">Delegate</button><button class="ta deny" data-ta="wont" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: stop it in the Atlas app"':""}>Won't do</button></div>${G.dele===x.id?`<div class="tacts">${TEAM.map(([k,n,r])=>`<button class="ta pri" data-ta="dg_${k}" data-tid="${esc(x.id)}">${esc(n)} · ${esc(r)}</button>`).join("")}</div>`:""}${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
+  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}${x.id?" tap":""}${G.open===x.id?" open":""}" ${x.id?`data-g3open="${esc(x.id)}"`:""}><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:(G.open!==x.id&&G.only!==x.id&&it.length>1)?"":`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button><button class="ta" data-ta="dele" data-tid="${esc(x.id)}">Delegate</button><button class="ta deny" data-ta="wont" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: stop it in the Atlas app"':""}>Won't do</button></div>${G.dele===x.id?`<div class="tacts">${TEAM.map(([k,n,r])=>`<button class="ta pri" data-ta="dg_${k}" data-tid="${esc(x.id)}">${esc(n)} · ${esc(r)}</button>`).join("")}</div>`:""}${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
   ${n.kind==="area"||n.kind==="client"?`<p><a class="dbtn" href="#tasks" data-g3t="${esc(n.kind==="client"?(n.parent||"clients"):n.id)}">Open in Tasks</a></p>`:n.id==="needs"?`<p><a class="dbtn" href="#needs">Open Needs you</a></p>`:""}</div>`}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-g3t]");if(a)T.filter=a.dataset.g3t});
 function g3Task(id){for(const n of G.nodes)for(const x of n.items||[])if(x.id===id)return {x,n};return null}
@@ -670,18 +683,19 @@ function brainInit(){
   G.focusOn=id=>{const cells=(G.dist||{})[id];if(!cells||!cells.length)return;G.focus=id;G.minis=buildMinis(id);const xs=cells.map(k=>k.x),ys=cells.map(k=>k.y),w=Math.max(...cells.map(k=>k.w));
     const x0=Math.min(...xs)-w,x1=Math.max(...xs)+w,y0=Math.min(...ys)-w*1.6,y1=Math.max(...ys)+w*.6;const z=Math.max(1,Math.min(3.2,Math.min(1024/(x1-x0),683/(y1-y0))*.82));
     const W=cv.clientWidth,H=cv.clientHeight,s=Math.min(W/1024,H/683)*z;G.cam={zoom:z,pan:[(512-(x0+x1)/2)*s,(341.5-(y0+y1)/2)*s]};const b=$("g3back");if(b)b.hidden=false};
+  G.refocus=()=>{if(G.focus)G.minis=buildMinis(G.focus)};
   G.unfocus=()=>{G.focus=null;G.minis=null;G.only=null;G.cam={zoom:1,pan:[0,0]};const b=$("g3back");if(b)b.hidden=true};
   function drawStatic(X,W,H,t,selId){X.globalCompositeOperation="source-over";X.shadowBlur=0;const F=G.focus;
     X.fillStyle="#0b0d0e";X.fillRect(0,0,W,H);
     if(W3.img.complete&&W3.img.naturalWidth)X.drawImage(W3.img,t.ox,t.oy,1024*t.s,683*t.s);
     // the city: glowing district borders on the ground, then every block back to front (intact, strained or under attack)
     if(G.city){X.save();X.globalCompositeOperation="lighter";X.lineCap="round";
-      for(const [p,q,o] of G.city.segs){const A=M(p[0],p[1]),B=M(q[0],q[1]);const col=o==="needs"?W3.ember:W3.teal;const sel=selId===o;X.strokeStyle=hex(col,sel?.95:.6);X.lineWidth=(sel?2.6:1.6)*Math.max(.7,t.s);X.shadowColor=col;X.shadowBlur=sel?14:8;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
+      for(const [p,q,o] of G.city.segs){const A=M(p[0],p[1]),B=M(q[0],q[1]);const col=o==="needs"?W3.ember:W3.teal;const sel=selId===o;X.strokeStyle=hex(col,.16);X.lineWidth=(sel?9:6)*Math.max(.7,t.s);X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke();X.strokeStyle=hex(col,sel?.95:.7);X.lineWidth=(sel?2.6:1.6)*Math.max(.7,t.s);X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
       X.restore();
       for(const k of G.city.blocks){if(F&&k.own===F)continue;const im=W3.spr[k.st+"-"+k.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=k.w*1.38*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(k.x,k.y);X.drawImage(im,x-sw/2,y-sh*.78,sw,sh)}}
     if(F&&G.city){X.fillStyle="rgba(2,5,6,.6)";X.fillRect(0,0,W,H);X.save();X.globalCompositeOperation="lighter";X.lineCap="round";
       for(const [p,q,o] of G.city.segs2){if(o!==F)continue;const A=M(p[0],p[1]),B=M(q[0],q[1]);X.strokeStyle=hex(W3.gold,.45);X.lineWidth=1.2;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
-      for(const [p,q,o] of G.city.segs){if(o!==F)continue;const A=M(p[0],p[1]),B=M(q[0],q[1]);X.strokeStyle=hex(F==="needs"?W3.ember:W3.teal,.95);X.lineWidth=2.4;X.shadowColor=W3.teal;X.shadowBlur=12;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
+      for(const [p,q,o] of G.city.segs){if(o!==F)continue;const A=M(p[0],p[1]),B=M(q[0],q[1]);X.strokeStyle=hex(F==="needs"?W3.ember:W3.teal,.18);X.lineWidth=9;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke();X.strokeStyle=hex(F==="needs"?W3.ember:W3.teal,.95);X.lineWidth=2.4;X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.stroke()}
       X.restore();X.shadowBlur=0;
       for(const m of G.minis||[]){const im=W3.spr[m.st+"-"+m.v];if(!im||!im.complete||!im.naturalWidth)continue;const sw=m.w*1.3*t.s,sh=sw*im.naturalHeight/im.naturalWidth;const [x,y]=M(m.x,m.y);X.drawImage(im,x-sw/2,y-sh*.78,sw,sh);
         if(G.only===m.item.id){X.strokeStyle=W3.gold;X.lineWidth=2;X.strokeRect(x-sw/2,y-sh*.78,sw,sh)}}}
@@ -693,11 +707,14 @@ function brainInit(){
     X.shadowBlur=0;X.globalCompositeOperation="source-over"}
   function frame(now){if(!document.body.contains(cv)){cancelAnimationFrame(G.raf);return}
     if(document.hidden||now-(G.lastF||0)<32){G.raf=requestAnimationFrame(frame);return}G.lastF=now;
-    if(G.cam){const c=G.cam;G.zoom+=(c.zoom-G.zoom)*.22;G.pan[0]+=(c.pan[0]-G.pan[0])*.22;G.pan[1]+=(c.pan[1]-G.pan[1])*.22;if(Math.abs(c.zoom-G.zoom)<.004&&Math.abs(c.pan[0]-G.pan[0])<.6&&Math.abs(c.pan[1]-G.pan[1])<.6){G.zoom=c.zoom;G.pan=[...c.pan];G.cam=null}}
+    if(G.cam){const c=G.cam;G.zoom+=(c.zoom-G.zoom)*.45;G.pan[0]+=(c.pan[0]-G.pan[0])*.45;G.pan[1]+=(c.pan[1]-G.pan[1])*.45;if(Math.abs(c.zoom-G.zoom)<.004&&Math.abs(c.pan[0]-G.pan[0])<.6&&Math.abs(c.pan[1]-G.pan[1])<.6){G.zoom=c.zoom;G.pan=[...c.pan];G.cam=null}}
     const W=cv.clientWidth,H=cv.clientHeight,T=now/1000;const t=tf();const selId=G.sel&&G.sel.id;
     {const d=devicePixelRatio||1;const nl=Object.values(W3.spr||{}).filter(im=>im.complete&&im.naturalWidth).length+(W3.img.complete&&W3.img.naturalWidth?1:0);const key=[W,H,d,G.zoom,G.pan[0],G.pan[1],selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");
-      if(OFF.key!==key){OFF.key=key;OFF.c.width=Math.round(W*d);OFF.c.height=Math.round(H*d);const X=OFF.c.getContext("2d");X.setTransform(d,0,0,d,0,0);drawStatic(X,W,H,t,selId)}
-      ctx.globalCompositeOperation="source-over";ctx.drawImage(OFF.c,0,0,W,H)}
+      const moving=G.cam||G.drag&&G.drag.moved>3||now-(G.wheelT||0)<180;const camOnly=OFF.key&&OFF.base===[W,H,d,selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");
+      ctx.globalCompositeOperation="source-over";
+      if(OFF.key!==key&&moving&&camOnly){const k=t.s/OFF.t.s;ctx.fillStyle="#0b0d0e";ctx.fillRect(0,0,W,H);ctx.drawImage(OFF.c,t.ox-OFF.t.ox*k,t.oy-OFF.t.oy*k,W*k,H*k)}
+      else{if(OFF.key!==key){const t0=performance.now();OFF.key=key;OFF.t={s:t.s,ox:t.ox,oy:t.oy};OFF.base=[W,H,d,selId||"",nl,G.citySig||"",G.focus||"",G.only||"",(G.minis||[]).length].join("|");OFF.c.width=Math.round(W*d);OFF.c.height=Math.round(H*d);const X=OFF.c.getContext("2d");X.setTransform(d,0,0,d,0,0);drawStatic(X,W,H,t,selId);G.staticMs=performance.now()-t0}
+        ctx.drawImage(OFF.c,0,0,W,H)}}
     ctx.globalCompositeOperation="lighter";
     // citizens (open tasks) walking their district's streets
     if(!G.focus&&G.cit&&G.cit.length){const dt=Math.min(.1,(now-(G.citT||now))/1000);G.citT=now;const C=WT.cols,Rw=WT.rows;
@@ -741,7 +758,7 @@ function brainInit(){
       const ex=(n.ip[2]||20)*t.s,ey=(n.ip[3]||14)*t.s;R[i]=pin?[lx,ly,w,h+lift+6]:[Math.min(lx,x-ex),ly,Math.max(w,2*ex),y+ey-ly]});
     G.R=R;G.P=P;G.RT=(G.minis||[]).map(m=>{const [x,y]=M(m.x,m.y);const sw=m.w*1.3*t.s;return [x-sw/2,y-sw*.85,sw,sw,m]});
     hud(W,H,T,t,mono);
-    G.raf=requestAnimationFrame(frame)}
+    G.ft=performance.now()-now;G.raf=requestAnimationFrame(frame)}
   function hud(W,H,T,t,mono){const nodes=G.nodes;const dists=nodes.filter(n=>n.kind==="area");const needs=(nodes.find(n=>n.id==="needs")||{}).count||0;const dumpN=(nodes.find(n=>n.id==="dump")||{}).count||0;
     const ph=58+30-13;ctx.save();ctx.translate(W-256,H-ph-40);ctx.fillStyle="rgba(5,10,10,.72)";ctx.fillRect(10,10,236,ph);ctx.strokeStyle=hex(W3.teal,.4);ctx.strokeRect(10.5,10.5,236,ph);
     ctx.fillStyle=W3.ink;ctx.font=`700 12px ${mono}`;ctx.fillText("BAY-13 RECOVERY TERMINAL",18,27);ctx.fillStyle="rgba(200,230,225,.6)";ctx.font=`600 9px ${mono}`;ctx.fillText("ASSET: WAR TABLE (CITY / FILTER)",18,40);ctx.fillText("ORIGIN:",18,52);ctx.fillStyle="#b3261e";ctx.fillRect(62,45,70,7);
@@ -764,7 +781,7 @@ function brainInit(){
       if(G.focus){const hit=(G.RT||[]).filter(r=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]).sort((a,b)=>b[4].y-a[4].y)[0];
         if(hit&&!(n&&n.pin)){G.sel=hit[4].owner;G.only=hit[4].item.id}else if(n){G.sel=n;G.only=null}brainSide();return}
       G.only=null;G.sel=n;if(n&&n.kind==="area"&&(G.dist||{})[n.id])G.focusOn(n.id);brainSide()}});
-  cv.addEventListener("wheel",e=>{e.preventDefault();G.cam=null;const z0=G.zoom;G.zoom=Math.max(1,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)));if(G.zoom===1)G.pan=[0,0];else{const [x,y]=pt(e);const W=cv.clientWidth,H=cv.clientHeight;const k=G.zoom/z0;G.pan[0]=(G.pan[0]-(x-W/2))*k+(x-W/2);G.pan[1]=(G.pan[1]-(y-H/2))*k+(y-H/2)}},{passive:false});
+  cv.addEventListener("wheel",e=>{e.preventDefault();G.cam=null;G.wheelT=performance.now();const z0=G.zoom;G.zoom=Math.max(1,Math.min(3,G.zoom*(e.deltaY>0?.9:1.1)));if(G.zoom===1)G.pan=[0,0];else{const [x,y]=pt(e);const W=cv.clientWidth,H=cv.clientHeight;const k=G.zoom/z0;G.pan[0]=(G.pan[0]-(x-W/2))*k+(x-W/2);G.pan[1]=(G.pan[1]-(y-H/2))*k+(y-H/2)}},{passive:false});
 }
 
 /* SORT NOW: Jacob's button (2026-12-06: "a button that filters backed logged ideas down right away"). Files waiting dumps (portal + Atlas app) in the page on his plan via sample. Tasks → Supabase, ideas → idea cards, notes → area log. Anything unclear, a photo, or a task action (reply/work/handoff) is left for the next sort run. */
