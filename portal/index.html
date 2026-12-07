@@ -285,7 +285,7 @@ const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","O
 // Jacob's team for Delegate (Jacob, 2026-12-07: "ryan is on ads work and kyle is on socials"); Slack ids in rules/team.md
 const TEAM=[["ryan","Ryan","ads"],["kyle","Kyle","socials"]];
 // Every company ZZX works for gets its own borough even with nothing open (Jacob, 2026-12-07); names = their task project names
-const CLIENTS=["LES","RTR","CM Wheels","Boost Factory","Ecumaster/WHP","Tuff Tile/McNally","Magnuson","Strom","Fass Motorsports","Gorst/Ghost","RayState","Verkline","Lakeshore"];
+const CLIENTS=["LES","RTR","CM Wheels","Boost Factory","Ecumaster/WHP","Strom","Gorst/Ghost","Verkline","Lakeshore"];
 // Personal > Vehicles (Jacob, 2026-12-07): each vehicle is its own sub-section, matched by task project or by name in the task
 const VEH=[["G35",/\bg35\b/i],["Protege",/\bprot[eé]g[eé]\b/i],["Truck",/\btruck\b/i],["Van",/\bvan\b/i],["Trailer",/\btrailer\b/i]];
 const vehOf=r=>{for(const [v,re] of VEH)if(r.project===v||re.test(r.content||""))return v;return null};
