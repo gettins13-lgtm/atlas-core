@@ -4,6 +4,8 @@ description: End-of-day Claude check. Reads what Jacob got done in Claude today 
 ---
 Asked for by Jacob 2026-12-06: "something that checks everything I have done in Claude at the end of the day to update the tracker." Read-only on every source; writes only tasks, area logs and the portal. Use the `reader` subagent for the bulk reading; it returns one line per item: source, title, what got done, what is still open, who it waits on.
 
+Live marker: add the `claude-day` item to portal `runs/now` first (CLAUDE.md) and remove it as the last step.
+
 Sources (the target day = yesterday at the 4:52 run, through now, so late-night work counts; New York; skip any tool that isn't available and list it under `gaps`):
 1. **Claude Code sessions**: `list_sessions` (mine: true, limit 50). Keep those with `updated_at` today; use `title` + `post_turn_summary.recent_action`. Skip Core's own scheduled runs. Also try `list_sessions` with tags ["cowork-local","cowork-remote"]; if it errors, add "Cowork sessions" to gaps.
 2. **This project's threads**: `list_threads` since today 00:00. Skip "Core: ..." run threads. For each, `read_thread` limit 4 (newest first): the latest result, and anything waiting on Jacob.
