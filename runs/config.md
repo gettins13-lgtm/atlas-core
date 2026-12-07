@@ -3,7 +3,7 @@
 - Time zone: America/New_York
 - Supabase project: `vryynkddxypfsxythtfi`
 
-# Scheduled runs (ids: sweep trig_01Q8kHdh224Sve6AJMj8ssNq, sort trig_01RC51W34EoFmD8vyEGkJrpc, review trig_019znjH4iotKJy4L4oyCMFUM, wrap trig_01Pqss5n3cQTPi3DhHJ1bdtn) (Claude scheduled tasks, fresh session each time, on Jacob's plan)
+# Scheduled runs (ids: sweep trig_01Q8kHdh224Sve6AJMj8ssNq, sort trig_01RC51W34EoFmD8vyEGkJrpc, review trig_019znjH4iotKJy4L4oyCMFUM, wrap trig_01Pqss5n3cQTPi3DhHJ1bdtn, claude-day trig_014DTwmYcS9dAJdcigcgH461 at 4:52 AM for the previous day) (Claude scheduled tasks, fresh session each time, on Jacob's plan)
 | name | when (New York) | prompt |
 |---|---|---|
 | Core: sort dumps | 9:10, 13:10, 15:10, 19:10 | pre-check portal `dumps` + Supabase `core_inbox` (phone app chat), then the sort skill |

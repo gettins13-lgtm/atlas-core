@@ -2,7 +2,6 @@
 name: area-review
 description: Nightly review where each area agent updates its own knowledge and proposes the next moves. Run by the "Core: nightly review" schedule.
 ---
-0. Run the `claude-day` skill first (what Jacob did in Claude today → tracker), so the area agents see it.
 1. Read all `areas/*` docs (`db_list areas`). Pull the last 2 days of mail subjects per area once with the `reader` subagent (one call, all areas, subjects + senders only).
 1b. Run the `store-pulse` skill once and add its block to the `stores` bundle (and the YouTube/Discord lines from the task log to `brand`).
 2. For each area, call its subagent (`area-<slug>`) with that area's mail list. Run them in parallel. Skip an area that had no tasks change, no mail and no dumps in 2 days (just bump nothing).
