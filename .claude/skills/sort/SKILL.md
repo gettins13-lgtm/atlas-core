@@ -2,6 +2,7 @@
 name: sort
 description: Sort new brain dumps from the portal into tasks, list items, ideas and notes in the right area. Run by the "Core: sort dumps" schedule or when Jacob says "sort my dumps".
 ---
+0. Once there is something to sort, add the `sort` item to portal `runs/now` (CLAUDE.md), with `areas` once known; remove it when done. Skip it on a nothing-new run.
 1. Two piles, same handling:
    - Portal: `db_query` collection `dumps` where status == "new", limit 50 (the portal already answered questions, status `chat`/`answered`, and logged food-only dumps, status `sorted`; never touch those).
    - Phone app chat: Supabase `select id, at, text from core_inbox where status='new' order by at limit 50` (the app's intake already sent questions and food to its own chat; these are dumps). Use `at` as the dump time.
