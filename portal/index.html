@@ -227,6 +227,7 @@ a{color:var(--teal)}
 .seg:hover{border-color:var(--teal)!important}
 .lvl,.sh{letter-spacing:.12em;text-transform:uppercase}
 h2{color:var(--ink)}
+.deny{color:#ff8a66!important;border-color:#5a2a1e!important}.deny:hover{border-color:var(--coral)!important;color:var(--coral)!important}
 .treeroot{background:transparent!important;border:1px solid var(--teal)!important;color:var(--teal)!important;border-radius:2px!important;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase}
 </style>
 </head>
@@ -269,7 +270,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=iso=>{if(!iso)return"";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return Math.round(h/24)+" d ago"};
 const view=()=>{const h=location.hash.slice(1);return["map","brain","home","needs","tasks","day","today","plan","areas","log"].includes(h)?h:"map"};
-const OPEN=["open","note","approved","skipped","did"];
+const OPEN=["open","note","approved","skipped","did","denied"];
 const PROJ={"Jako13 Store":"stores","jako13-launch":"stores","Jako13":"brand","Outerzone":"brand","ZZX Work":"zzx","Atlas":"zzx","Drift Announcing":"drift","Drift Announcer/App Dev":"drift","Events":"drift","Private Drift Day":"drift","Personal":"personal","G35":"personal","Truck":"personal","Drift Car":"personal","Inbox":"personal","Backlog":"personal"};
 const areaOf=p=>PROJ[p]||(p?"clients":"personal");
 const T={rows:null,err:"",busy:false,filter:"all",at:0,done:new Set()};
@@ -285,10 +286,10 @@ async function loadTasks(){
   catch(e){T.err=e&&e.code==="tool_error"?"Supabase refused the read. Try again.":"Couldn't reach your tasks right now."}
   T.busy=false;render();
 }
-async function completeTask(id){
+async function completeTask(id,via){
   if(!/^[0-9a-f-]{36}$/i.test(id)||!S.sb)return;
   T.done.add(id);render();
-  try{await S.sb.callTool("Supabase","execute_sql",{project_id:"vryynkddxypfsxythtfi",query:`update tasks set completed_at=now() where id='${id}' and completed_at is null and recur is null`})}
+  try{await S.sb.callTool("Supabase","execute_sql",{project_id:"vryynkddxypfsxythtfi",query:`update tasks set completed_at=now()${via?`,completed_via='${via}'`:""} where id='${id}' and completed_at is null and recur is null`})}
   catch(e){T.done.delete(id);T.err="Couldn't tick that one. Try again.";render()}
 }
 function tasksv(){
@@ -503,7 +504,7 @@ function brainSide(){const box=$("g3i");if(!box)return;const n=G.sel;
   if(!n){box.innerHTML=`<h3>Click a district</h3><p class="why">Each district is a section; clients each have their own. Click one to see what's in it.</p>`;return}
   const it=n.items||[];
   box.innerHTML=`<div class="g3s" style="border-color:${n.col}"><h3>${esc(n.label)}${n.count!=null?` <span class="why">${n.count}</span>`:""}</h3><p class="why">${esc(n.info||"")}</p>
-  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button></div>${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
+  ${it.length?`<ul>${it.slice(0,80).map(x=>`<li class="${x.card?"cd":""}${x.late?" lt":""}"><b>${x.card?"Needs you · ":""}${x.p1?"P1 · ":""}${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:""}${x.id?(G.sent[x.id]?`<small class="sent">${esc(G.sent[x.id])}</small>`:`<div class="tacts"><button class="ta" data-ta="done" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: tick it in the Atlas app"':""}>Done</button><button class="ta" data-ta="reply" data-tid="${esc(x.id)}">Reply</button><button class="ta" data-ta="work" data-tid="${esc(x.id)}">Atlas do it</button><button class="ta" data-ta="handoff" data-tid="${esc(x.id)}">Hand off</button><button class="ta deny" data-ta="wont" data-tid="${esc(x.id)}" ${x.recur?'disabled title="Repeats: stop it in the Atlas app"':""}>Won't do</button></div>${G.reply===x.id?`<form class="trep" data-trep="${esc(x.id)}"><input placeholder="Your reply or note" aria-label="Reply to this task"><button class="ta pri">Send</button></form>`:""}`):x.card?`<div class="tacts"><a class="ta" href="#needs">Open card</a></div>`:""}</li>`).join("")}</ul>${it.length>80?`<p class="why">+${it.length-80} more</p>`:""}`:`<p class="why">Nothing here right now.</p>`}
   ${n.kind==="area"||n.kind==="client"?`<p><a class="dbtn" href="#tasks" data-g3t="${esc(n.kind==="client"?"clients":n.id)}">Open in Tasks</a></p>`:n.id==="needs"?`<p><a class="dbtn" href="#needs">Open Needs you</a></p>`:""}</div>`}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-g3t]");if(a)T.filter=a.dataset.g3t});
 function g3Task(id){for(const n of G.nodes)for(const x of n.items||[])if(x.id===id)return {x,n};return null}
@@ -515,6 +516,7 @@ async function g3Ask(id,ask,note){const f=g3Task(id);if(!f||!S.db)return;const r
   G.reply=null;brainSide()}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-ta]");if(!b)return;const id=b.dataset.tid,a=b.dataset.ta;
   if(a==="done"){b.disabled=true;await completeTask(id);G.sent[id]="Done.";brainSide();return}
+  if(a==="wont"){b.disabled=true;await completeTask(id,"wont-do");G.sent[id]="Won't do. Closed for good.";brainSide();return}
   if(a==="reply"){G.reply=G.reply===id?null:id;brainSide();const i=document.querySelector(`[data-trep="${CSS.escape(id)}"] input`);if(i)i.focus();return}
   g3Ask(id,a)});
 document.addEventListener("submit",e=>{const f=e.target.closest("[data-trep]");if(!f)return;e.preventDefault();const t=f.querySelector("input").value.trim();if(t)g3Ask(f.dataset.trep,"reply",t)});
@@ -762,7 +764,7 @@ const ASK={draft:"OK to send?",decide:"Yes or no?",fyi:"Just so you know. Approv
 function linkify(t){return esc(t).replace(/https?:\/\/[^\s<"]+/g,u=>{const h=u.replace(/[).,;]+$/,"");return `<a href="${h}" target="_blank" rel="noopener">${h.replace(/^https?:\/\/(www\.)?/,"").split("/")[0]} ↗</a>`+u.slice(h.length)})}
 function card(c){
   const d=c.draft;const tapped=c.status!=="open";
-  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",did:"Marked done. Atlas closes it and anything linked on the next run.",note:"Reply sent. Atlas picks it up on the next run."}[c.status]||"";
+  const state={approved:"Approved. Atlas finishes it on the next run.",skipped:"Skipped.",did:"Marked done. Atlas closes it and anything linked on the next run.",denied:"Won't do. Atlas drops it for good and won't bring it back.",note:"Reply sent. Atlas picks it up on the next run."}[c.status]||"";
   return `<article class="card">
   <div class="area">${c.num&&c.status==="open"?`<span class="cnum">${esc(String(c.num))}</span> `:""}${esc(AN[c.area]||c.area||"Atlas")} · ${esc(ago(c.at))}</div>
   <h3>${esc(c.title)}</h3>
@@ -775,7 +777,7 @@ function card(c){
   </details>`:""}
   ${(c.replies||[]).length?`<div class="thread">${c.replies.slice(-3).map(r=>`<p class="rep ${r.by==="atlas"?"ra":"rj"}"><b>${r.by==="atlas"?"Atlas":"You"}</b> ${esc(r.text)}</p>`).join("")}</div>`:""}
   ${tapped?`<p class="state">${state}</p><div class="acts"><button class="skip" data-a="undo" data-id="${esc(c.id)}">Undo</button></div>`:
-  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Reply</button><button class="skip" data-a="did" data-id="${esc(c.id)}" title="You already did this">Already done</button></div>
+  `<div class="acts"><button class="ok" data-a="approved" data-id="${esc(c.id)}">${d?"Looks good":"Approve"}</button><button class="skip" data-a="skipped" data-id="${esc(c.id)}">Skip</button><button class="note" data-a="noteopen" data-id="${esc(c.id)}">Reply</button><button class="skip" data-a="did" data-id="${esc(c.id)}" title="You already did this">Already done</button><button class="skip deny" data-a="denied" data-id="${esc(c.id)}" title="No, and don't bring it back">Won't do</button></div>
   <form class="noteform" data-nf="${esc(c.id)}"><input aria-label="Reply to Atlas" placeholder="Tell Atlas what to do">${S.dict?`<button type="button" class="mic nmic" data-nmic="${esc(c.id)}" aria-label="Speak your reply">🎤</button>`:""}<button class="ok" type="submit">Send</button></form>`}
 </article>`;
 }

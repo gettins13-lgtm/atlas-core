@@ -4,7 +4,8 @@ description: Background check-in. Act on approved cards, read new mail and the c
 ---
 Keep this run lean. Read `rules/autonomy.md`, `rules/notify.md`. Check each area's `autonomy` before acting: at `act` do it and append to the area `log` with no card; at `draft` make a card; at `tell` an FYI card. Order:
 0. Add the `sweep` item to portal `runs/now` (CLAUDE.md); remove it after step 7.
-1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note","did"] (limit 50).
+1. **Act on Jacob's taps.** `db_query` cards where status in ["approved","skipped","note","did","denied"] (limit 50).
+   - denied ("Won't do": a firm no, Jacob 2026-12-07) → do NOT act; complete any linked task with `completed_via='wont-do'` (never delete), drop it from `nags/list`, and never re-raise the same thing (same task, person+ask, or idea) as a new card or nag. Append "won't do: <title>" to the area `log`; for `kind: idea` also add a dated one-liner "rejected idea: <title>" to the area `knowledge` so idea-check and the area agent learn from it. Then status "done".
    - did ("Already done": he did it himself) → do NOT act or send anything; complete any linked task (`apply.task_id`, or an open task matching the card), delete nothing (an unsent mail draft stays in his mailbox), add a `core_results` row only if it was a draft he sent, append "done by Jacob: <title>" to the area `log`, then status "done".
    - approved + `apply` → do it (Supabase task insert/update, reschedule, complete; save a mail draft if it is not saved yet). Then status "done".
    - approved draft cards: the draft is already in his mailbox; mark "done" (he sends it himself).
