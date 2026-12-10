@@ -19,7 +19,7 @@ Each run starts by reading CLAUDE.md and runs/config.md. PC-only work stays in J
 Jacob's own scheduled tasks keep running unchanged and post results to Slack #claude-task-log (C0CGEBU365D). The sweep's `task-log` skill files them into areas; the nightly review's `store-pulse` adds Jako13 store numbers (read-only, Shopify via Zapier connection 0258a10c-1713-8c74-9575-0db0f82d3439 because the Shopify connector points at Lake Erie Speedway). `watches` is written but not scheduled until Jacob switches the originals off.
 
 ## Old app overlap (what the old Atlas app still does; Core must not double it)
-Change a line to OFF only after Jacob OKs switching the old job off.
+Change a line to OFF only after Jacob OKs switching the old job off. Switches: atlas-pa settings `tick_jobs_off` (JSON array, names in docs/claude/tick-ops.md there); remove a name to turn a job back on.
 | Old app job | Old app status | Core's version |
 |---|---|---|
 | 5am maintenance: roll overdue | ON | day-start step 1 (idempotent, safe to run too) |
@@ -32,15 +32,15 @@ Change a line to OFF only after Jacob OKs switching the old job off.
 | Evening shutdown push | ON | wrap writes the portal, no push |
 | Health coach (API, Sonnet) | ON | fuel writes the brief line + weekly trend only |
 | Renewals list | ON (empty) | money skips bills with an open "renew" task |
-| 4 watch jobs (API trial copies) | ON | watches (deals) off until Jacob OKs the card |
-| Prep brief push before meetings (API) | ON | prep skill: morning + 12:40 sweeps, briefs in today/brief.prep |
-| Foresight 14-day look-ahead (API) | ON | lookahead skill: nightly review Sun + Wed |
-| Clarity: nightly task retitles (API) | ON | clarity skill: every nightly review |
-| Inbound asks from mail (API, every 15 min) | ON | sweep step 4 (3x a day) |
-| Owed replies + chase drafts + promises (API) | ON | chasers (morning sweep) |
-| Deep reap + reaper (API, nightly) | ON | closeout (every sweep) |
-| Area agents + lab idea scores (API, daily) | ON | area-review nightly + idea-check in sort |
-| Learn v1/v2 profile (API, daily) | ON | dream + area knowledge (nightly review) |
-| Weekly review (API, Sun) | ON | weekly-review (Sun nightly review) |
+| 4 watch jobs (API trial copies) | OFF 12-07 (Jacob's card) | watches (deals) off until Jacob OKs the card |
+| Prep brief push before meetings (API) | OFF 12-10 | prep skill: morning + 12:40 sweeps, briefs in today/brief.prep |
+| Foresight 14-day look-ahead (API) | ON (until Core's lookahead shows a run) | lookahead skill: nightly review Sun + Wed |
+| Clarity: nightly task retitles (API) | OFF 12-10 | clarity skill: every nightly review |
+| Inbound asks from mail (API, every 15 min) | OFF 12-10 | sweep step 4 (3x a day) |
+| Owed replies + chase drafts + promises (API) | OFF 12-10 | chasers (morning sweep) |
+| Deep reap + reaper (API, nightly) | deep sweep OFF 12-10 (5am maintenance reaper stays) | closeout (every sweep) |
+| Area agents + lab idea scores (API, daily) | OFF 12-10 | area-review nightly + idea-check in sort |
+| Learn v1/v2 profile (API, daily) | OFF 12-10 | dream + area knowledge (nightly review) |
+| Weekly review (API, Sun) | ON (until Core's first Sunday weekly-review) | weekly-review (Sun nightly review) |
 | Morning brief narration (API, on open) | ON | brief skill writes today/brief |
-| Adoption coach line in push (API) | ON (features.coach) | none: drop, Core has no equivalent need |
+| Adoption coach line in push (API) | OFF 12-10 | none: drop, Core has no equivalent need |
