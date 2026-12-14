@@ -34,13 +34,13 @@ Change a line to OFF only after Jacob OKs switching the old job off. Switches: a
 | Renewals list | ON (empty) | money skips bills with an open "renew" task |
 | 4 watch jobs (API trial copies) | OFF 12-07 (Jacob's card) | watches (deals) off until Jacob OKs the card |
 | Prep brief push before meetings (API) | OFF 12-10 | prep skill: morning + 12:40 sweeps, briefs in today/brief.prep |
-| Foresight 14-day look-ahead (API) | ON (until Core's lookahead shows a run) | lookahead skill: nightly review Sun + Wed |
+| Foresight 14-day look-ahead (API) | OFF 12-14 | lookahead skill: nightly review Sun + Wed |
 | Clarity: nightly task retitles (API) | OFF 12-10 | clarity skill: every nightly review |
 | Inbound asks from mail (API, every 15 min) | OFF 12-10 | sweep step 4 (3x a day) |
 | Owed replies + chase drafts + promises (API) | OFF 12-10 | chasers (morning sweep) |
 | Deep reap + reaper (API, nightly) | deep sweep OFF 12-10 (5am maintenance reaper stays) | closeout (every sweep) |
 | Area agents + lab idea scores (API, daily) | OFF 12-10 | area-review nightly + idea-check in sort |
 | Learn v1/v2 profile (API, daily) | OFF 12-10 | dream + area knowledge (nightly review) |
-| Weekly review (API, Sun) | ON (until Core's first Sunday weekly-review) | weekly-review (Sun nightly review) |
+| Weekly review (API, Sun) | OFF 12-14 | weekly-review (Sun nightly review) |
 | Morning brief narration (API, on open) | ON | brief skill writes today/brief |
 | Adoption coach line in push (API) | OFF 12-10 | none: drop, Core has no equivalent need |
